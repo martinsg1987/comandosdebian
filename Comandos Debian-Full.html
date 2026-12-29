@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Comandos Debian</title>
+<meta name="claude:search" content="Guía de referencia de comandos de Linux para administrar servidores Debian. Glosario a la izquierda por temas o de la A a la Z, buscador y botón para copiar cada comando. Incluye calculadora de permisos chmod y un procedimiento para detectar qué llena /var. Panel azul marino sobre fondo blanco. Suma copias con cp, scp y rsync, comparación con diff, hora, zona horaria y NTP con chrony, MariaDB, PostgreSQL, RAID con mdadm, saturación de recursos, Docker, redes, ufw y fail2ban. También: cheat sheet de Linux, chuleta de sysadmin.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1118);--ink:light-dark(#101820,#e9eef5);--mut:light-dark(#53606e,#a5b1bf);--line:light-dark(#d9e0e8,#263140);--acc:light-dark(#0b2447,#8db8f2);--barra:light-dark(#0b2447,#5b8fd6);--side:light-dark(#0b2447,#0a1c38);--code:light-dark(#f1f4f8,#172130);--red:light-dark(#a80030,#ff7d9f);--warn:light-dark(#8a4b00,#ffc069)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05}h2{font-size:30px;line-height:1.1}h3{font-size:18px;margin:26px 0 4px}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:clamp(205px,25vw,290px) minmax(0,1fr)}
+@media(max-width:640px){.app{display:block}html{scroll-padding-top:136px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div class="app">
+
+<style>
+aside{background:var(--side);color:#fff;position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 14px 40px}
+aside :focus-visible{outline-color:#fff}
+aside .top{display:flex;justify-content:space-between;align-items:center;padding:0 8px;font-weight:700;font-size:20px}
+#menu{display:none;background:#fff;color:#0b2447;border:0;border-radius:6px;min-height:44px;padding:0 16px;font-size:16px;font-weight:700}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 12px;background:#0003;border-radius:8px;padding:3px}
+.tabs button{border:0;background:none;color:#fff;min-height:42px;border-radius:6px}.tabs [aria-pressed=true]{background:#fff;color:#0b2447;font-weight:700}
+aside a{display:flex;justify-content:space-between;gap:8px;color:#fff;text-decoration:none;padding:7px 8px;border-radius:6px;line-height:1.3}
+aside a:hover{background:#ffffff24}aside a.on{background:#fff;color:#0b2447;font-weight:700}
+aside a small{font-size:13px;text-align:right}#az a{font-size:14px}
+@media(max-width:640px){aside{position:relative;height:auto;padding:12px 10px}#menu{display:block}#nav{display:none}#nav.open{display:block}}
+</style>
+<aside aria-label="Glosario"><div class="top">Glosario<button id="menu" aria-expanded="false" aria-controls="nav">Ver temas</button></div>
+<div id="nav"><div class="tabs"><button id="t1" aria-pressed="true">Temas</button><button id="t2" aria-pressed="false">A–Z</button></div>
+<nav id="temas"></nav><nav id="az" hidden></nav></div></aside>
+
+<style>
+main{padding:0 clamp(16px,3.5vw,52px) 60px;max-width:1240px}
+header{padding:34px 0 18px}header p{margin-top:10px;max-width:66ch;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--line)}
+#q{flex:1;min-height:46px;font-size:16px;padding:0 10px;border:0;outline:0;background:none}
+.bar label{font-weight:700;align-self:center}.sb{flex:1 1 260px;display:flex;align-items:center;border:2px solid var(--acc);border-radius:8px;padding-left:12px}.sb:focus-within{outline:3px solid var(--acc);outline-offset:1px}.sb svg{flex:none;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round}
+#clr{border:0;background:none;color:var(--acc);font-weight:700;min-height:46px;padding:0 14px}#none button{border:0;background:none;color:var(--acc);font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px}::highlight(hit){background:#ffd84d;color:#101820}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:14px 0 0}
+.lv{font-size:13px;font-weight:700;white-space:nowrap}.l0{color:var(--mut)}.l1{color:var(--warn)}.l2{color:var(--red)}
+#cnt{color:var(--mut);margin-left:auto}
+</style>
+<main><header><h1>Comandos Debian</h1><p>Referencia para administrar servidores Debian 12 y 13. Reemplazá los nombres de ejemplo (juan, soporte, /srv/datos, vg0) antes de ejecutar.</p></header>
+<div class="bar" role="search"><label for="q">Buscador</label><div class="sb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><input id="q" type="text" placeholder="Comando o tema: raid, permisos, puerto…" autocomplete="off" spellcheck="false" enterkeyhint="search"><button id="clr" hidden>Borrar</button></div></div>
+<div class="key"><span><b class="lv l0">Consulta</b> no cambia nada</span><span><b class="lv l1">Modifica</b> cambia el sistema</span><span><b class="lv l2">Riesgo</b> puede borrar datos o cortar acceso</span><span id="cnt" role="status"></span></div>
+
+<style>
+#map{margin:26px 0 0;background:var(--code);padding:22px clamp(14px,2.5vw,28px);border-radius:10px}
+#map h2{font-size:24px}#map p{color:var(--mut);font-size:14px;margin:4px 0 14px}
+#map a{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4em;gap:12px;align-items:center;color:inherit;text-decoration:none;padding:6px 0;font-size:14px}
+#map a:hover{color:var(--acc)}#map i{display:block;height:22px;background:var(--barra);border-radius:2px}#map b{text-align:right}
+@media(max-width:480px){#map a{grid-template-columns:minmax(0,1fr) 4em}#map a span:nth-child(2){grid-row:2;grid-column:1/-1}}
+</style>
+<div id="map"><h2>¿Qué está llenando /var?</h2><p>Valores de ejemplo para un /var de 50 GB al 96 %. Tocá un sospechoso para ver cómo confirmarlo y cómo liberar espacio.</p><div id="bars"></div></div>
+
+<style>
+section{padding-top:46px}section>p{color:var(--mut);max-width:70ch;margin-top:6px}
+.r{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 84px;gap:6px 18px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.r pre{margin:0;background:var(--code);padding:9px 12px;border-radius:6px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.r p{font-size:15px;line-height:1.45;padding-top:5px}.r .lv{display:block}
+.r button,#calc button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:14px}.r button:hover{border-color:var(--acc);color:var(--acc)}
+.r:target pre{outline:2px solid var(--acc)}
+.n{margin:14px 0;padding:12px 16px;background:var(--code);border-radius:8px;font-size:15px;max-width:none}
+#none{padding:50px 0;font-size:18px}
+@media(max-width:900px){.r{grid-template-columns:minmax(0,1fr) 84px}.r pre{grid-column:1/-1}}
+#calc{margin:18px 0;background:var(--code);border-radius:10px;padding:18px}#calc h3{margin:0 0 8px}
+#calc table{border-collapse:collapse;width:100%;max-width:520px;font-size:15px}#calc th{text-align:left;font-weight:500}#calc td{height:44px}
+#calc input[type=checkbox]{width:24px;height:24px;accent-color:var(--barra)}
+.out{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}.out input{width:92px;min-height:44px;font-size:18px;padding:0 10px;border:2px solid var(--ink);border-radius:6px;background:var(--bg)}
+.out code{font-size:16px}#calc button{padding:0 16px}#calc p{font-size:14px;margin-top:8px}
+</style>
+<div id="out"></div><p id="none" hidden></p>
+<style>footer{margin-top:64px;padding-top:22px;border-top:2px solid var(--acc);line-height:1.5}footer b{display:block;font-size:18px}footer span{color:var(--mut)}</style>
+<footer><b>By Jose M. Salazar G.</b><span>Sysadmin-Tec. Sup. Ciberseguridad-Soporte IT</span></footer>
+</main></div>
+
+<script type="text/plain" id="data">
+# var-lleno | Qué llena una partición | Ejemplo con /var. El mismo procedimiento sirve para /, /home o /srv: cambiá la ruta. Seguí el orden: primero medir, después ubicar, recién al final borrar.
+~ Paso 1. Confirmar si faltan bloques o inodos
+? df -hT /var :: Uso, tamaño y filesystem. Si /var no es una partición propia, muestra la que lo contiene.
+? df -i /var :: Uso de inodos. IUse% en 100 % da "No space left on device" aunque haya GB libres: hay demasiados archivos chicos.
+? findmnt -T /var :: Qué dispositivo y punto de montaje respalda esa ruta.
+~ Paso 2. Ubicar el directorio
+? sudo du -xh -d1 /var 2>/dev/null | sort -rh | head -20 :: Los directorios más pesados. -x evita entrar en otros filesystems. Repetí bajando un nivel: /var/lib, /var/log.
+? sudo ncdu -x /var :: Lo mismo, navegable. Requiere el paquete ncdu. Con la tecla d borra: usalo con cuidado.
+? sudo du --inodes -x -d2 /var | sort -rn | head -20 :: Dónde hay más archivos, si el problema eran los inodos.
+~ Paso 3. Ubicar los archivos
+? sudo find /var -xdev -type f -size +100M -printf '%s\t%TY-%Tm-%Td\t%p\n' | sort -rn | head -20 | numfmt --field=1 --to=iec :: Los 20 archivos más grandes de más de 100 MB, con fecha de modificación.
+? sudo find /var -xdev -type f -mmin -60 -size +10M -exec ls -lh {} + :: Archivos grandes escritos en la última hora: qué está creciendo ahora.
+? watch -n 5 df -h /var :: Mide a qué ritmo se llena.
+~ Paso 4. df y du no coinciden
+? sudo lsof -nP +L1 :: Archivos borrados que un proceso todavía tiene abiertos. Ocupan espacio en df pero du no los ve. Requiere el paquete lsof.
++ sudo systemctl restart nginx :: Reiniciar el servicio dueño del archivo libera ese espacio. Reemplazá nginx por el que mostró lsof y planificá el corte.
++ sudo mount --bind / /mnt && sudo du -xsh /mnt/var; sudo umount /mnt :: Si /var es partición propia, muestra datos ocultos debajo del punto de montaje, que ocupan la raíz. /mnt debe estar libre.
+? sudo tune2fs -l /dev/mapper/vg0-var | grep -i 'reserved block count' :: ext4 reserva por defecto un 5 % para root: explica un 100 % con espacio aparente.
+~ Sospechoso: logs y journal
+? journalctl --disk-usage :: Espacio que ocupa el journal de systemd.
+? sudo du -ah /var/log | sort -rh | head -15 :: Los logs más pesados. Antes de vaciar, mirá qué error los hace crecer.
+! sudo journalctl --vacuum-size=500M :: Borra journal archivado hasta dejar 500 MB. También acepta --vacuum-time=14d. Si es evidencia de auditoría, exportalo antes.
+! sudo truncate -s 0 /var/log/app/app.log :: Vacía un log en uso. No uses rm: el proceso lo mantendría abierto y no liberarías nada.
+? sudo logrotate -d /etc/logrotate.conf :: Simula la rotación y muestra errores de configuración, sin aplicar cambios.
++ sudo mkdir -p /etc/systemd/journald.conf.d && printf '[Journal]\nSystemMaxUse=500M\n' | sudo tee /etc/systemd/journald.conf.d/limite.conf && sudo systemctl restart systemd-journald :: Prevención: límite permanente para el journal.
+~ Sospechoso: Docker
+? docker system df -v :: Imágenes, contenedores, volúmenes y caché, con lo recuperable.
+? sudo sh -c 'du -h /var/lib/docker/containers/*/*-json.log | sort -rh | head' :: Logs de contenedores. Sin max-size crecen sin límite.
+? sudo du -sh /var/lib/docker /var/lib/containerd :: En instalaciones recientes las imágenes pueden estar en containerd.
++ docker builder prune :: Borra caché de compilación. Se regenera en el próximo build.
+! docker image prune -a :: Borra toda imagen no usada por un contenedor. Verificá que puedas volver a descargarlas.
+> No uses "docker system prune --volumes" ni "docker compose down -v" para liberar espacio: eliminan volúmenes con datos. Para limitar logs, definí max-size y max-file en /etc/docker/daemon.json; vale solo para contenedores creados después.
+~ Sospechoso: bases de datos
+? sudo du -xh -d1 /var/lib/mysql /var/lib/postgresql 2>/dev/null | sort -rh | head :: Peso por base o clúster.
+? sudo mariadb -e "SHOW BINARY LOGS" :: Binlogs de MariaDB y su tamaño. En MySQL, usá el cliente mysql.
+! sudo mariadb -e "PURGE BINARY LOGS BEFORE NOW() - INTERVAL 7 DAY" :: Elimina binlogs viejos. Antes confirmá backup y que ninguna réplica los necesite.
+? sudo -u postgres psql -c "SELECT slot_name, active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) FROM pg_replication_slots" :: Slots de replicación que retienen WAL. Ejecutar en el primario.
+> Nunca borres a mano archivos de /var/lib/mysql ni de pg_wal: podés dejar la base sin arrancar.
+~ Sospechoso: caché de APT
+? du -sh /var/cache/apt/archives :: Paquetes .deb descargados.
++ sudo apt clean :: Vacía esa caché. Es la liberación más segura: los paquetes instalados no se tocan.
+~ Sospechoso: temporales, volcados y colas
+? sudo du -sh /var/tmp /var/spool /var/crash /var/backups /var/lib/systemd/coredump 2>/dev/null :: Otros lugares habituales.
+? sudo find /var/tmp -xdev -type f -mtime +30 -ls :: Temporales de más de 30 días. Revisá la lista antes de borrar.
+? coredumpctl list :: Volcados de procesos caídos. Requiere systemd-coredump. Muchos indican una falla por resolver.
+? mailq :: Cola de correo retenida, si hay un MTA instalado.
+~ Paso 5. Si el crecimiento es legítimo, ampliar
+? sudo vgs && sudo lvs :: Espacio libre en el grupo de volúmenes (VFree).
++ sudo lvextend -r -L +10G /dev/vg0/var :: Suma 10 GB al volumen y agranda el filesystem en caliente. Tomá backup: XFS no se puede achicar y ext4 solo desmontado.
+~ Paso 6. Verificar
+? df -hT /var && df -i /var && systemctl --failed :: Confirma el espacio recuperado y si algún servicio quedó caído por disco lleno.
+# saturacion | Qué satura el servidor | Servidor lento: primero determiná qué recurso está al límite (CPU, memoria, disco o red) y después qué proceso lo usa. iostat, mpstat, pidstat y sar vienen en el paquete sysstat.
+~ Paso 1. Panorama general
+? uptime; nproc :: Carga a 1, 5 y 15 minutos, y cantidad de CPU. Una carga sostenida mayor que las CPU indica cola.
+? top :: Vista en vivo. P ordena por CPU, M por memoria, 1 muestra cada núcleo. En la línea %Cpu: us/sy es proceso o kernel, wa es disco, st es CPU que retiene el hipervisor.
+? vmstat 2 5 :: r mayor que las CPU: falta CPU. b y wa altos: disco. si/so sostenidos: falta memoria. Ignorá la primera línea.
+? grep . /proc/pressure/* :: Porcentaje de tiempo que las tareas esperan CPU, memoria o disco. Es el indicador más directo; el valor más alto en avg10 señala al culpable.
+? systemd-cgtop :: CPU, memoria y E/S por servicio.
+? docker stats --no-stream :: Lo mismo por contenedor.
+~ Paso 2. Si es CPU
+? ps -eo pid,user,%cpu,%mem,etime,cmd --sort=-%cpu | head -15 :: Mayor uso de CPU. Es un promedio desde que arrancó el proceso: para el uso actual, top o pidstat.
+? pidstat -u 2 5 :: Uso real por proceso durante 10 segundos.
+? mpstat -P ALL 2 3 :: Uso por núcleo. Uno solo al 100 % suele ser un proceso de un único hilo.
+? top -H -p 1234 :: Hilos de un proceso.
+~ Paso 3. Si es memoria
+? free -h :: Mirá "available", no "free": Linux usa la memoria libre como caché.
+? ps -eo pid,user,rss,%mem,cmd --sort=-rss | head -15 :: Procesos que más memoria ocupan, en KB. La memoria compartida se cuenta en cada uno.
+? sudo sh -c 'grep -H VmSwap /proc/[0-9]*/status' 2>/dev/null | sort -k2 -rn | head :: Procesos con más memoria en swap. El número de la ruta es el PID.
+? sudo journalctl -k --grep 'out of memory' :: Procesos que mató el kernel por falta de memoria.
+? sudo slabtop -o | head -20 :: Memoria usada por el kernel, si la suma de procesos no explica el consumo.
+~ Paso 4. Si es disco
+? iostat -xz 2 5 :: r_await y w_await son la latencia en ms; aqu-sz, la cola. En SSD o RAID, %util en 100 % no siempre es saturación: mirá la latencia.
+? sudo iotop -oPa :: Procesos que leen o escriben, con total acumulado. Requiere el paquete iotop.
+? sudo pidstat -d 2 5 :: Lectura y escritura por proceso.
+? ps -eo state,pid,user,wchan:25,cmd | awk '$1 ~ /^D/' :: Procesos bloqueados esperando E/S. Suben la carga aunque la CPU esté libre: disco lento o NFS caído.
+~ Paso 5. Si es red o conexiones
+? sar -n DEV 2 5 :: Tráfico por interfaz. Comparalo con la velocidad del enlace.
+? sar -n EDEV 2 5 :: Errores y descartes por interfaz.
+? ss -Htn state established | awk '{print $4}' | sed 's/:[^:]*$//' | sort | uniq -c | sort -rn | head :: IP con más conexiones abiertas. Sirve para detectar abuso.
+? sudo nethogs :: Consumo de red por proceso. Requiere nethogs.
+~ Paso 6. Límites del sistema
+? cat /proc/sys/fs/file-nr :: Archivos abiertos y máximo del sistema.
+? sudo sh -c 'for p in /proc/[0-9]*; do echo "$(ls $p/fd 2>/dev/null | wc -l) ${p#/proc/} $(cat $p/comm 2>/dev/null)"; done' | sort -rn | head :: Procesos con más archivos abiertos. Útil ante "Too many open files".
+? ps -eo user= | sort | uniq -c | sort -rn | head :: Cantidad de procesos por usuario.
+~ Ver qué pasó antes
++ sudo apt install sysstat && sudo dpkg-reconfigure sysstat :: Activa el registro periódico: aceptá la recolección. Solo hay historial desde ese momento.
+? sar -q -s 08:00:00 -e 10:00:00 :: Carga de hoy entre las 8 y las 10. Con -u, CPU; -r, memoria; -d, disco.
+? sar -u -f /var/log/sysstat/sa28 :: CPU del día 28 del mes.
+~ Contener sin matar el proceso
++ sudo systemctl set-property --runtime app.service CPUQuota=50% :: Limita un servicio a medio núcleo hasta el próximo reinicio. Se revierte con CPUQuota= vacío.
++ sudo systemctl set-property --runtime app.service MemoryHigh=1G :: Frena al servicio al pasar 1 GB, sin matarlo. MemoryMax sí lo mata.
++ sudo kill -STOP 1234 :: Pausa un proceso; kill -CONT lo reanuda. Sus clientes quedan esperando.
+# archivos | Carpetas y archivos | Crear, mover y borrar. Para copiar, mirá la sección siguiente.
+~ Moverse y listar
+? pwd :: Directorio actual.
+? cd /srv/datos :: Entra al directorio. cd - vuelve al anterior; cd solo va a tu home.
+? ls -lah :: Lista con permisos, dueño, tamaño legible y ocultos.
+? ls -lt | head :: Los modificados más recientemente.
+? tree -L 2 /srv :: Árbol de dos niveles. Requiere el paquete tree.
+? stat archivo.txt :: Permisos en octal, dueño, inodo y fechas.
+? file archivo.bin :: Tipo real del archivo según su contenido.
+~ Crear
++ mkdir proyecto :: Crea una carpeta.
++ mkdir -p /srv/datos/2026/informes :: Crea toda la ruta, sin error si ya existe.
++ mkdir -p /srv/datos/{ventas,soporte,rrhh} :: Crea varias carpetas a la vez (bash).
++ sudo install -d -o juan -g soporte -m 2770 /srv/datos/soporte :: Crea la carpeta con dueño, grupo y permisos en un paso.
++ touch archivo.txt :: Crea un archivo vacío o actualiza su fecha.
++ ln -s /srv/datos/ventas ~/ventas :: Crea un enlace simbólico: primero el destino real, después el nombre.
+~ Mover y borrar
++ mv -i viejo nuevo :: Mueve o renombra, y pregunta antes de sobrescribir.
++ rmdir carpeta :: Borra la carpeta solo si está vacía.
+! rm -ri carpeta/ :: Borra con confirmación. No hay papelera. Evitá rm -rf con variables o comodines sin probar antes con ls.
+# copiar | Copiar y transferir | cp dentro del equipo, scp para algo puntual entre equipos y rsync para carpetas grandes, copias repetidas o migraciones.
+~ cp: copiar en el mismo equipo
++ cp -i informe.txt /srv/datos/ :: Copia un archivo y pregunta antes de sobrescribir.
++ cp archivo.conf{,.$(date +%F)} :: Copia rápida con fecha antes de editar: archivo.conf.2026-12-29.
++ cp -a origen/ destino/ :: Copia una carpeta con permisos, dueños, fechas y enlaces. Si destino ya existe, queda como destino/origen. Conservar dueños requiere root.
++ cp -a origen/. destino/ :: Copia solo el contenido, ocultos incluidos. destino debe existir.
++ cp -r origen/ destino/ :: Copia recursiva sin conservar dueño ni fechas: lo copiado queda a tu nombre.
++ cp -auv origen/. destino/ :: Copia solo lo nuevo o más reciente, y lo muestra.
++ cp --parents etc/nginx/nginx.conf /srv/backup/ :: Recrea la ruta en el destino. Con ruta relativa: ejecutalo desde /.
++ cp /srv/datos/*.{pdf,docx} /srv/informes/ :: Varios tipos a la vez (bash).
++ find /srv/datos -name '*.pdf' -exec cp -t /srv/informes/ {} + :: Copia lo que encuentra find. Si hay nombres repetidos, avisa y no copia el segundo.
+~ scp: copiar entre equipos
++ scp archivo.txt juan@servidor:/tmp/ :: Sube un archivo.
++ scp juan@servidor:/var/log/app.log . :: Baja un archivo a la carpeta actual.
++ scp -r carpeta/ juan@servidor:/srv/datos/ :: Sube una carpeta. Sigue los enlaces y copia su contenido.
++ scp -P 2222 archivo.txt juan@servidor:/tmp/ :: Otro puerto. Es P mayúscula; en ssh es minúscula.
++ scp -i ~/.ssh/id_backup archivo.txt juan@servidor:/tmp/ :: Con una clave específica.
++ scp -p -C -l 40000 base.sql juan@servidor:/tmp/ :: Conserva fechas, comprime y limita a 40 000 Kbit/s, unos 5 MB/s.
++ scp -J juan@bastion archivo.txt juan@10.0.0.20:/tmp/ :: A través de un equipo intermedio.
++ scp -3 juan@srv1:/tmp/a.txt juan@srv2:/tmp/ :: Entre dos servidores, pasando por tu equipo.
++ scp -O config.txt admin@192.168.1.2:/ :: Protocolo antiguo, para switches y equipos sin SFTP.
+? sftp juan@servidor :: Sesión interactiva: ls, get, put, exit.
+> scp no reanuda: si se corta, empieza de nuevo. Si no tenés permiso en la carpeta de destino, copiá a /tmp y movelo con sudo.
+~ rsync: lo esencial
+? rsync -avhn origen/ destino/ :: Simulación (-n): muestra qué copiaría. Hacela siempre antes de usar --delete.
++ rsync -avh origen/ destino/ :: Copia el contenido de origen dentro de destino. Repetido, transfiere solo lo que cambió.
++ rsync -avh origen destino/ :: Sin la barra final, crea destino/origen. Es el error más común.
++ rsync -ah --info=progress2 origen/ destino/ :: Avance total en una línea.
+~ rsync entre equipos
++ rsync -avhz origen/ juan@servidor:/srv/datos/ :: Sube por SSH, con compresión. En red local, sin -z suele ser más rápido.
++ rsync -avh juan@servidor:/srv/datos/ copia/ :: Baja del servidor.
++ rsync -avh -e 'ssh -p 2222 -i ~/.ssh/id_backup' origen/ juan@servidor:/srv/datos/ :: Otro puerto y clave.
++ rsync -avh --partial --append-verify imagen.iso juan@servidor:/srv/iso/ :: Reanuda un archivo grande cortado y lo verifica. Para archivos que no cambian durante la copia.
++ rsync -avh --bwlimit=5M origen/ juan@servidor:/srv/datos/ :: Limita a 5 MB/s para no saturar el enlace.
++ sudo rsync -aHAX --numeric-ids --rsync-path='sudo rsync' /srv/datos/ juan@servidor:/srv/datos/ :: Migración: conserva dueños, ACL, atributos y enlaces duros. Exige sudo sin contraseña para rsync en el destino. SSH usa las claves de root.
+~ rsync: filtros, espejos y copias por fecha
++ rsync -avh --exclude='*.tmp' --exclude='cache/' origen/ destino/ :: Excluye por patrón. Para listas largas, --exclude-from=lista.txt.
++ rsync -avh --include='*/' --include='*.conf' --exclude='*' -m origen/ destino/ :: Copia solo los .conf, conservando la estructura.
+? rsync -aHAXn --delete --itemize-changes /srv/datos/ backup@nas:/datos/ :: Simula un espejo. Las líneas *deleting indican qué se borraría.
+! rsync -aHAX --delete --max-delete=100 /srv/datos/ backup@nas:/datos/ :: Espejo: borra en destino lo que no está en origen, con un tope de 100. Si el origen está vacío o sin montar, sin ese tope borraría todo.
++ rsync -a --delete --backup --backup-dir=/srv/borrados/$(date +%F) /srv/datos/ /srv/espejo/ :: Espejo que guarda aparte lo borrado o reemplazado. La carpeta de borrados debe estar fuera del espejo.
++ rsync -a --delete --link-dest=/srv/backup/2026-12-28 /srv/datos/ /srv/backup/2026-12-29/ :: Copia completa por fecha que solo ocupa lo que cambió. Lo igual queda enlazado al día anterior.
+! rsync -a --remove-source-files origen/ destino/ :: Mueve: borra cada archivo del origen después de copiarlo. Deja las carpetas vacías.
+? rsync -rcn --itemize-changes origen/ destino/ :: Verifica por contenido, no por fecha. Sin salida, no falta ni difiere nada del origen.
+> No copies bases de datos en uso con cp ni rsync: quedan inconsistentes. Usá un volcado. En rsync, código de salida 0 es correcto, 23 es copia parcial y 24 indica archivos que desaparecieron durante la copia.
+~ Otras formas
++ tar -C /srv -czf - datos | ssh juan@servidor 'tar -C /srv/destino -xzf -' :: Muchos archivos chicos en un solo flujo, sin temporal.
+! sudo dd if=/dev/sdb of=/dev/sdc bs=4M status=progress conv=fsync :: Clona un disco completo. if es origen y of destino: invertirlos destruye los datos. Verificá con lsblk y con los discos desmontados.
+# comparar | Comparar archivos | Encontrar diferencias entre archivos, carpetas y servidores.
+~ diff: dos archivos
+? diff -u original.conf nuevo.conf :: Formato habitual. Con - lo que se quitó, con + lo que se agregó. Sin salida, son iguales.
+? diff -u --color=always original.conf nuevo.conf | less -R :: Con colores y paginado.
+? diff -y -W 160 --suppress-common-lines original.conf nuevo.conf :: En dos columnas, solo las líneas distintas.
+? diff -q original.conf nuevo.conf :: Solo dice si difieren.
+? diff -uwB original.conf nuevo.conf :: Ignora espacios y líneas vacías. Con -i, también mayúsculas.
+? diff <(grep -Ev '^\s*(#|$)' original.conf) <(grep -Ev '^\s*(#|$)' nuevo.conf) :: Compara solo las líneas activas, sin comentarios (bash).
+? diff <(sort lista1.txt) <(sort lista2.txt) :: Compara listas sin importar el orden.
+? vimdiff original.conf nuevo.conf :: Lado a lado y editable. Requiere vim. ]c va al siguiente cambio, :qa sale.
+~ Carpetas
+? diff -rq carpeta1/ carpeta2/ :: Qué archivos difieren o existen en una sola.
+? diff -ru carpeta1/ carpeta2/ | less :: Lo mismo, con el detalle de cada cambio.
+? diff <(cd carpeta1 && find . | sort) <(cd carpeta2 && find . | sort) :: Compara solo los nombres. Rápido en carpetas grandes.
+~ Entre servidores
+? diff <(ssh srv1 cat /etc/hosts) <(ssh srv2 cat /etc/hosts) :: El mismo archivo en dos servidores. Requiere acceso por clave.
+? ssh srv1 cat /etc/ssh/sshd_config | diff -u - /etc/ssh/sshd_config :: El remoto contra el local.
+? diff <(ssh srv1 "dpkg-query -W") <(ssh srv2 "dpkg-query -W") :: Paquetes y versiones que difieren entre servidores.
+~ Configuración y paquetes
+? sudo find /etc -name '*.dpkg-*' -o -name '*.ucf-*' :: Configuraciones que dejó una actualización sin aplicar.
+? sudo diff -u /etc/ssh/sshd_config /etc/ssh/sshd_config.dpkg-dist :: Tu configuración contra la nueva del paquete, si ese archivo existe.
+~ Binarios, hashes y listas
+? cmp imagen1.iso imagen2.iso :: Compara byte a byte y dice dónde está la primera diferencia. Sin salida, son iguales.
+? sha256sum archivo.iso :: Hash del archivo. Comparalo con el publicado o con el del otro equipo.
++ (cd /srv/datos && find . -type f -print0 | sort -z | xargs -0 sha256sum) > hashes.txt :: Genera la lista de hashes de una carpeta.
+? (cd /srv/datos && sha256sum -c --quiet) < hashes.txt :: Comprueba contra esa lista. Muestra solo los archivos alterados o faltantes.
+? comm -23 <(sort lista1.txt) <(sort lista2.txt) :: Lo que está solo en la primera. Con -13, solo en la segunda; con -12, en ambas.
+? diff <(jq -S . a.json) <(jq -S . b.json) :: Compara JSON sin importar el orden de las claves. Requiere jq.
+~ Parches
++ diff -u original.conf nuevo.conf > cambios.patch :: Guarda las diferencias como parche.
+? patch --dry-run original.conf < cambios.patch :: Prueba si se puede aplicar, sin modificar.
++ patch -b original.conf < cambios.patch :: Lo aplica y deja copia .orig.
++ patch -R original.conf < cambios.patch :: Lo revierte.
+> En scripts: diff devuelve 0 si son iguales, 1 si difieren y 2 si hubo un error.
+# buscar | Buscar y procesar texto | Encontrar archivos y leer contenido.
+~ Buscar archivos
+? find /etc -name '*.conf' :: Por nombre. -iname ignora mayúsculas.
+? find /srv -type f -mtime -1 :: Modificados en las últimas 24 horas.
+? find /srv -type f -size +1G :: Más grandes que 1 GB.
+? find /srv -nouser -o -nogroup :: Sin dueño o grupo válido, típico tras borrar usuarios.
+? command -v nginx :: Ruta del ejecutable que usa la shell.
+~ Leer
+? less /etc/fstab :: Lector paginado. / busca, q sale.
+? head -n 20 archivo.log :: Primeras 20 líneas.
+? tail -F /var/log/nginx/error.log :: Sigue el log en vivo, incluso si rota.
+~ Filtrar y transformar
+? grep -rin 'error' /var/log/nginx/ :: Busca en todo el directorio, sin distinguir mayúsculas y con número de línea.
+? grep -Ev '^\s*(#|$)' /etc/ssh/sshd_config :: Muestra solo las líneas activas de una configuración.
+? awk -F: '$3>=1000 && $3<60000 {print $1,$3}' /etc/passwd :: Usuarios humanos con su UID.
+? awk '{print $1}' access.log | sort | uniq -c | sort -rn | head :: Las IP con más peticiones en un access.log.
++ sed -i.bak 's/viejo/nuevo/g' archivo.conf :: Reemplaza texto y deja copia .bak. Sin -i solo muestra el resultado.
+# permisos | Permisos y propietarios | Lectura 4, escritura 2, ejecución 1. Se suman para dueño, grupo y otros.
+@calc
+~ Ver
+? ls -l archivo.txt :: Permisos, dueño y grupo.
+? namei -l /srv/datos/ventas/informe.txt :: Permisos de cada directorio de la ruta. Lo primero a mirar ante un "Permission denied".
+? sudo -u juan test -r /srv/datos/informe.txt && echo puede || echo no puede :: Prueba el acceso real como otro usuario. También -w y -x.
+~ Cambiar permisos
++ chmod 640 archivo.conf :: Dueño lee y escribe, grupo lee, otros nada.
++ chmod u+x script.sh :: Da ejecución solo al dueño.
++ chmod g+w,o-rwx archivo :: Agrega escritura al grupo y quita todo a otros.
+! sudo chmod -R u=rwX,g=rX,o= /srv/datos :: Recursivo. La X mayúscula da ejecución solo a directorios y a lo que ya era ejecutable. Verificá la ruta: sobre /etc o /usr rompe el sistema.
+> Evitá chmod 777: cualquier cuenta local puede modificar el contenido. Casi siempre la solución correcta es ajustar el grupo o una ACL.
+~ Cambiar propietario
++ sudo chown juan:soporte archivo :: Cambia dueño y grupo.
++ sudo chgrp soporte archivo :: Cambia solo el grupo.
+! sudo chown -R www-data:www-data /var/www/sitio :: Recursivo. No tiene vuelta atrás automática: guardá antes las ACL con getfacl -R.
+~ Bits especiales y umask
++ sudo chmod 2770 /srv/datos/soporte :: Setgid: lo nuevo hereda el grupo de la carpeta. Es la base de una carpeta compartida.
++ sudo chmod 1777 /srv/intercambio :: Sticky bit: todos escriben, pero cada uno borra solo lo suyo.
+? umask :: Máscara de permisos al crear. 022 da 644 y 755; 027 da 640 y 750.
+~ ACL: permisos para más de un usuario o grupo
+? getfacl /srv/datos/ventas :: Muestra las ACL. Requiere el paquete acl.
++ sudo setfacl -m u:ana:rx /srv/datos/ventas :: Da acceso puntual a ana sin tocar el dueño ni el grupo.
++ sudo setfacl -m d:g:soporte:rwX /srv/datos/ventas :: ACL por defecto: la hereda todo lo que se cree adentro.
++ sudo setfacl -x u:ana /srv/datos/ventas :: Quita esa entrada.
+? sudo getfacl -R /srv/datos > permisos.acl :: Respaldo de permisos, dueños y ACL antes de un cambio masivo.
++ cd / && sudo setfacl --restore="$HOME/permisos.acl" :: Restaura ese respaldo. Debe correrse desde /, porque guarda rutas relativas; el ejemplo asume que el archivo está en tu home.
+~ Atributos
+? lsattr archivo :: Atributos extendidos de ext4.
++ sudo chattr +i /etc/resolv.conf :: Vuelve inmutable el archivo, incluso para root. Se quita con chattr -i.
+# usuarios | Usuarios | En Debian conviene adduser y deluser, que aplican la política del sistema. useradd y usermod son las herramientas de bajo nivel.
+~ Consultar
+? id juan :: UID, GID y grupos.
+? getent passwd juan :: Ficha de la cuenta, incluidas las de LDAP o AD si están integradas.
+? who :: Sesiones abiertas. w agrega qué ejecuta cada una.
+? sudo passwd -S juan :: Estado de la contraseña: P activa, L bloqueada, NP sin contraseña.
+? sudo chage -l juan :: Vencimiento de contraseña y cuenta.
+? last -n 20 :: Últimos accesos. En Debian 13 puede requerir el paquete wtmpdb.
+~ Crear
++ sudo adduser juan :: Alta interactiva: crea home, grupo propio y pide contraseña.
++ sudo adduser --system --group --no-create-home --home /nonexistent app :: Cuenta de servicio sin login ni home.
++ sudo useradd -m -s /bin/bash -G soporte juan :: Alta no interactiva para scripts. Queda sin contraseña hasta usar passwd.
+~ Modificar
++ sudo passwd juan :: Cambia la contraseña.
++ sudo chage -d 0 juan :: Obliga a cambiarla en el próximo ingreso.
++ sudo chage -M 90 -W 7 juan :: Vence cada 90 días y avisa 7 antes.
++ sudo usermod -s /usr/sbin/nologin juan :: Quita la shell interactiva.
+! sudo usermod -l jperez -d /home/jperez -m juan :: Renombra la cuenta y mueve su home. El usuario no debe tener sesiones ni procesos.
+~ Bloquear y eliminar
++ sudo usermod -L -e 1 juan :: Bloquea contraseña y vence la cuenta, lo que también frena el acceso por clave SSH.
++ sudo usermod -U -e '' juan :: Revierte el bloqueo.
+? sudo find / -xdev -user juan -ls 2>/dev/null :: Archivos del usuario, para revisar antes de darlo de baja. Repetí en otras particiones.
+! sudo deluser --backup --backup-to /root --remove-home juan :: Elimina la cuenta y su home, y guarda antes un archivo comprimido en /root. Ante una baja laboral, primero bloqueá.
+# grupos | Grupos | Asigná permisos a grupos, no a personas.
+? groups juan :: Grupos de un usuario.
+? getent group soporte :: Miembros de un grupo. No lista a quienes lo tienen como grupo principal.
++ sudo addgroup soporte :: Crea un grupo.
++ sudo adduser juan soporte :: Agrega un usuario existente a un grupo.
++ sudo usermod -aG soporte,docker juan :: Agrega a varios grupos. Sin la -a lo quitás de todos los demás. Ojo: el grupo docker equivale a root.
++ sudo deluser juan soporte :: Lo saca del grupo.
++ sudo groupmod -n mesa-ayuda soporte :: Renombra el grupo; conserva el GID y los permisos.
+! sudo delgroup --only-if-empty soporte :: Elimina el grupo si no tiene miembros. Sus archivos quedan con un GID huérfano.
+? newgrp soporte :: Activa el grupo nuevo en la shell actual, sin cerrar sesión.
+~ Receta: carpeta compartida para un equipo
++ sudo addgroup ventas && sudo adduser juan ventas && sudo adduser ana ventas :: 1. Grupo y miembros. Deben volver a iniciar sesión.
++ sudo install -d -o root -g ventas -m 2770 /srv/datos/ventas :: 2. Carpeta con setgid y sin acceso para otros.
++ sudo setfacl -m d:g:ventas:rwX,d:o::--- /srv/datos/ventas :: 3. Lo nuevo queda editable por todo el grupo.
++ sudo -u ana touch /srv/datos/ventas/prueba && ls -l /srv/datos/ventas/prueba :: 4. Verificación: el grupo del archivo debe ser ventas. Crea un archivo de prueba.
+# sudo | Sudo y privilegios | Si definiste contraseña de root al instalar Debian, tu usuario no queda en el grupo sudo.
++ su - :: Abre una sesión de root con su entorno. Sin el guion pueden faltar /sbin y /usr/sbin en el PATH.
++ sudo adduser juan sudo :: Da administración completa. Desde root, sin el sudo inicial. Aplica en la próxima sesión.
+? sudo -l :: Qué podés ejecutar vos.
+? sudo -l -U juan :: Qué puede ejecutar juan.
++ sudo visudo -f /etc/sudoers.d/soporte :: Edita una regla propia con validación de sintaxis. Nunca edites sudoers sin visudo.
+? sudo visudo -c :: Valida toda la configuración.
+? sudo journalctl _COMM=sudo --since today :: Auditoría de los usos de sudo de hoy.
+> Ejemplo de mínimo privilegio en /etc/sudoers.d/soporte: %soporte ALL=(root) /usr/bin/systemctl restart nginx
+# discos | Discos, montaje y LVM | Identificá siempre el dispositivo antes de escribir en él.
+~ Consultar
+? lsblk -f :: Discos, particiones, filesystem, UUID y montaje.
+? sudo fdisk -l :: Tablas de particiones.
+? sudo blkid :: UUID de cada dispositivo.
+? sudo smartctl -a /dev/sda :: Salud del disco. Requiere smartmontools. Mirá sectores reasignados y pendientes.
+~ Montar
++ sudo mount /dev/sdb1 /mnt/datos :: Monta hasta el próximo reinicio.
++ sudo umount /mnt/datos :: Desmonta. Si está ocupado, buscá quién lo usa.
+? sudo fuser -vm /mnt/datos :: Procesos que usan ese montaje. Requiere psmisc.
+? sudo findmnt --verify :: Valida /etc/fstab. Hacelo siempre antes de reiniciar: un error puede impedir el arranque.
++ sudo systemctl daemon-reload && sudo mount -a :: Aplica los cambios de fstab sin reiniciar.
+~ LVM
+? sudo pvs && sudo vgs && sudo lvs :: Discos físicos, grupos y volúmenes.
+! sudo pvcreate /dev/sdc && sudo vgextend vg0 /dev/sdc :: Suma un disco al grupo. Lo que tuviera /dev/sdc se pierde.
++ sudo lvcreate -L 20G -n datos vg0 :: Crea un volumen de 20 GB.
++ sudo lvextend -r -l +100%FREE /dev/vg0/datos :: Lo extiende a todo el espacio libre, con su filesystem. Conviene dejar margen para snapshots.
+~ Formatear
+! sudo mkfs.ext4 -L datos /dev/vg0/datos :: Crea el filesystem. Destruye todo lo que haya en ese volumen: confirmá con lsblk -f.
+! sudo e2fsck -f /dev/vg0/datos :: Revisa y repara ext4. Solo desmontado: sobre un volumen en uso puede corromperlo.
+# mdadm | RAID con mdadm | RAID por software de Linux. No reemplaza al backup. No aplica a ZFS ni a controladoras RAID por hardware.
+~ Estado
+? cat /proc/mdstat :: Resumen y avance. [UU] está sano; [U_] indica un disco faltante.
+? sudo mdadm --detail /dev/md0 :: Estado completo: clean, degraded o recovering, y rol de cada disco.
+? sudo mdadm --examine /dev/sdb1 :: Metadatos RAID guardados en un disco. Compará Events entre discos si el arreglo no arma.
+? sudo mdadm --detail --scan :: Arreglos activos, en formato de mdadm.conf.
+? watch -n 5 cat /proc/mdstat :: Sigue la reconstrucción, con porcentaje y tiempo estimado.
+~ Crear un arreglo
++ sudo apt install mdadm :: Instala la herramienta.
+? lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL,SERIAL :: Identificá los discos y confirmá que estén vacíos.
+! sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb1 /dev/sdc1 :: RAID 1, espejo. Destruye lo que haya en esas particiones.
+! sudo mdadm --create /dev/md0 --level=6 --raid-devices=4 /dev/sd[b-e]1 :: RAID 6: tolera dos discos caídos. RAID 5 tolera uno; RAID 10 rinde mejor en bases de datos. Destruye los datos.
+! sudo mkfs.ext4 -L raid /dev/md0 :: Formatea el arreglo nuevo.
++ sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf && sudo update-initramfs -u :: Guarda la configuración para que arme igual al reiniciar. Revisá que no quede una línea ARRAY duplicada.
+~ Reemplazar un disco dañado
+? sudo smartctl -a /dev/sdb :: 1. Confirma la falla. Requiere smartmontools.
+? lsblk -dno NAME,MODEL,SERIAL /dev/sdb :: 2. Anotá el número de serie: es lo que identifica al disco físico que vas a sacar.
+! sudo mdadm /dev/md0 --fail /dev/sdb1 :: 3. Lo marca como fallado. El arreglo pierde redundancia: verificá el backup y que los demás discos estén sanos.
+! sudo mdadm /dev/md0 --remove /dev/sdb1 :: 4. Lo quita del arreglo. Repetí 3 y 4 si el disco participa en otros md. Después cambialo físicamente.
+! sudo sgdisk -R /dev/sdb /dev/sda && sudo sgdisk -G /dev/sdb :: 5. Copia la tabla GPT de sda (sano) a sdb (nuevo). El primero es el destino: invertirlos arruina el disco sano. Requiere gdisk.
+! sudo mdadm /dev/md0 --add /dev/sdb1 :: 6. Agrega el disco nuevo e inicia la reconstrucción. Sobrescribe esa partición.
++ sudo grub-install /dev/sdb :: 7. Solo si arranca por BIOS desde ese RAID: sin esto no inicia desde el disco nuevo. En UEFI hay que recrear la partición EFI.
+> El nombre /dev/sdX puede cambiar después de reiniciar o cambiar discos. Verificá siempre el número de serie antes de cada paso.
+~ Reserva y ampliación
+! sudo mdadm /dev/md0 --add-spare /dev/sdf1 :: Agrega un disco de reserva, que entra solo ante una falla. Se pierde lo que tuviera.
+! sudo mdadm --grow /dev/md0 --raid-devices=5 :: Suma la reserva como disco activo en RAID 5 o 6. Tarda horas y exige backup: no lo interrumpas.
++ sudo resize2fs /dev/md0 :: Agranda ext4 al nuevo tamaño, cuando terminó lo anterior. Para XFS: xfs_growfs con el punto de montaje.
+~ Verificación y alertas
++ echo check | sudo tee /sys/block/md0/md/sync_action :: Lee todo el arreglo en busca de errores. Baja el rendimiento mientras dura; se frena escribiendo idle.
+? cat /sys/block/md0/md/mismatch_cnt :: Diferencias halladas en el último control. Lo esperado es 0; en RAID 1 o 10 puede haber falsos positivos, por ejemplo por swap.
+? grep -E '^(MAILADDR|ARRAY)' /etc/mdadm/mdadm.conf :: Destinatario de alertas y arreglos definidos.
++ sudo mdadm --monitor --scan --oneshot --test :: Envía un correo de prueba por arreglo. Requiere un MTA funcionando.
+? sudo journalctl -k --grep 'md0|raid' :: Eventos del RAID en el kernel.
++ sudo sysctl dev.raid.speed_limit_min=50000 :: Acelera la reconstrucción a costa del servicio. Vuelve al valor normal al reiniciar.
+~ Armar, detener y eliminar
++ sudo mdadm --assemble --scan :: Arma los arreglos existentes, por ejemplo tras mover los discos a otro servidor.
+! sudo mdadm --stop /dev/md0 :: Detiene el arreglo. Desmontalo antes.
+! sudo mdadm --zero-superblock /dev/sdb1 :: Borra los metadatos RAID. Solo para reutilizar un disco ya retirado.
+> Si un arreglo no arma, no uses --create ni --assemble --force para probar: podés perder los datos. Guardá primero la salida de --examine de cada disco y, si podés, trabajá sobre copias.
+# procesos | Procesos | Ver, terminar y priorizar.
+? ps -ef --forest :: Todos los procesos en árbol, con su padre.
+? pgrep -af nginx :: PID y línea de comando por nombre.
+? sudo lsof -p 1234 :: Archivos y conexiones de un proceso.
++ kill 1234 :: Pide terminar ordenadamente (SIGTERM). Es siempre el primer intento.
+! kill -9 1234 :: Lo mata sin que pueda guardar datos. Último recurso; nunca en una base de datos.
++ sudo renice 10 -p 1234 :: Baja su prioridad de CPU.
++ nohup ./tarea.sh > tarea.log 2>&1 & :: Sigue corriendo al cerrar la sesión. Para uso interactivo, tmux.
+# servicios | Servicios systemd | Arranque, estado y límites de servicios.
+? systemctl status nginx :: Estado, PID y últimas líneas de log.
+? systemctl --failed :: Unidades en falla.
+? systemctl list-units --type=service --state=running :: Servicios activos.
+? systemctl cat nginx :: Definición efectiva, con los overrides.
+? systemd-analyze blame :: Qué demora el arranque.
++ sudo systemctl enable --now nginx :: Habilita en el arranque e inicia.
++ sudo systemctl reload nginx :: Recarga la configuración sin cortar conexiones, si el servicio lo soporta.
++ sudo systemctl restart nginx :: Reinicia, con corte breve. Validá antes la configuración, por ejemplo con nginx -t.
++ sudo systemctl disable --now nginx :: Detiene y quita del arranque.
++ sudo systemctl edit nginx :: Crea un override sin tocar la unidad del paquete.
++ sudo systemctl daemon-reload :: Relee unidades tras editar archivos a mano.
+# docker | Docker y Compose | Pertenecer al grupo docker equivale a ser root. Los comandos de Compose se ejecutan en la carpeta del compose.yaml.
+~ Contenedores
+? docker ps -a :: Todos los contenedores, también los detenidos.
+? docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' :: Resumen con nombre, estado y puertos.
+? docker logs -f --tail 100 web :: Últimas 100 líneas y seguimiento. --since 1h filtra por tiempo.
+? docker stats --no-stream :: CPU, memoria y red por contenedor.
+? docker top web :: Procesos dentro del contenedor.
+? docker inspect -f '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} reinicios={{.RestartCount}}' web :: Por qué se cayó. oom=true indica falta de memoria.
+? docker inspect -f '{{json .Mounts}}' web :: Volúmenes y rutas montadas. Miralo antes de borrar un contenedor.
+? docker diff web :: Archivos cambiados en la capa del contenedor: se pierden al recrearlo.
++ docker exec -it web sh :: Abre una shell adentro. Usá bash si la imagen lo trae.
++ docker run -d --name web --restart unless-stopped -p 127.0.0.1:8080:80 nginx:stable :: Crea y arranca, publicado solo en localhost.
++ docker cp web:/etc/nginx/nginx.conf . :: Copia un archivo del contenedor al host. Funciona también al revés.
++ docker restart web :: Reinicia, con corte. También start y stop.
++ docker update --restart unless-stopped web :: Cambia la política de reinicio sin recrear.
+! docker rm web :: Borra un contenedor detenido, con todo lo que no esté en un volumen.
+~ Docker Compose
+? docker compose config :: Valida y muestra la configuración final. Puede imprimir secretos del .env.
+? docker compose ps -a :: Estado de los servicios del proyecto.
+? docker compose logs -f --tail 100 app :: Logs de un servicio.
+? docker compose ls :: Proyectos activos y su archivo.
++ docker compose up -d :: Crea o recrea solo lo que cambió.
++ docker compose pull && docker compose up -d :: Actualiza imágenes y recrea. Antes hacé backup y anotá la versión actual para volver atrás.
++ docker compose up -d --build app :: Reconstruye y levanta un servicio.
++ docker compose exec app sh :: Shell en un servicio en ejecución.
++ docker compose down :: Elimina contenedores y redes del proyecto; conserva los volúmenes con nombre.
+! docker compose down -v :: Elimina también los volúmenes: se pierden las bases de datos y todo dato persistente.
+~ Imágenes
+? docker image ls :: Imágenes locales y tamaño.
+? docker history nginx:stable :: Capas de la imagen y su peso.
++ docker pull nginx:stable :: Descarga. En producción fijá versión, no uses latest.
++ docker build -t miapp:1.0 . :: Construye desde el Dockerfile actual.
++ docker save miapp:1.0 | gzip > miapp-1.0.tar.gz :: Exporta una imagen para llevarla a un equipo sin internet.
++ gunzip -c miapp-1.0.tar.gz | docker load :: La importa.
++ docker image prune :: Borra solo las imágenes sin etiqueta y sin uso.
+~ Redes de Docker
+? docker network ls :: Redes existentes.
+? docker network inspect bridge :: Subred y contenedores conectados.
+? docker port web :: Puertos publicados.
++ docker network create --subnet 172.30.0.0/24 interna :: Crea una red con subred fija, útil si choca con tu LAN o VPN.
++ docker network connect interna web :: Conecta un contenedor. En redes propias se resuelven por nombre.
+? docker run --rm --network container:web nicolaka/netshoot ss -tulpn :: Diagnostica la red de un contenedor sin instalarle nada. Descarga una imagen de terceros.
+~ Volúmenes y backup
+? docker volume ls :: Volúmenes existentes.
+? docker volume inspect datos :: Ruta real en el host.
+? docker ps -a --filter volume=datos :: Qué contenedores usan ese volumen.
++ docker run --rm -v datos:/origen:ro -v "$PWD":/backup debian:stable-slim tar -czf /backup/datos.tar.gz -C /origen . :: Backup de un volumen. Detené antes el contenedor; para bases de datos, preferí un dump.
+! docker run --rm -v datos:/destino -v "$PWD":/backup debian:stable-slim tar -xzf /backup/datos.tar.gz -C /destino :: Restaura y sobrescribe archivos. Probalo primero en un volumen nuevo.
+! docker volume rm datos :: Borra el volumen y sus datos, sin recuperación.
+~ Servicio
+? docker info :: Versión, almacenamiento, driver de logs y avisos.
+? sudo journalctl -u docker --since '1 hour ago' :: Errores del daemon.
+? docker events --since 1h --until 0s :: Arranques, caídas y muertes por memoria de la última hora.
+? sudo dockerd --validate --config-file=/etc/docker/daemon.json :: Valida daemon.json antes de reiniciar.
+! sudo systemctl restart docker :: Reinicia el daemon y, salvo con live-restore, todos los contenedores.
+# mariadb | MariaDB | En Debian, root entra sin contraseña con sudo mariadb (autenticación por socket). Los ejemplos usan la base tienda y el usuario app.
+~ Estado y conexión
+? systemctl status mariadb :: Estado del servicio. Si no arranca: sudo journalctl -xeu mariadb.
++ sudo mariadb :: Abre la consola SQL como administrador. Se sale con exit.
+? sudo mariadb-admin status :: Tiempo activo, conexiones y consultas por segundo.
+? mariadb -h 192.168.1.20 -u app -p tienda :: Conexión remota. Dejá -p sin valor para que pida la contraseña y no quede en el historial.
+? sudo ss -tlnp 'sport = :3306' :: Dónde escucha. 127.0.0.1 es solo local; si no hace falta acceso remoto, dejalo así.
+? sudo mariadb -e "SELECT VERSION(), @@datadir, @@bind_address, @@max_connections" :: Versión y configuración principal.
++ sudo mariadb-secure-installation :: Asistente de seguridad inicial: quita usuarios anónimos y la base test.
+~ Bases y tablas
+? sudo mariadb -e "SHOW DATABASES" :: Lista las bases.
+? sudo mariadb -e "SHOW TABLES" tienda :: Tablas de una base.
+? sudo mariadb -e "DESCRIBE clientes" tienda :: Columnas y tipos de una tabla.
+? sudo mariadb -e "SELECT table_schema AS base, ROUND(SUM(data_length+index_length)/1024/1024,1) AS mb FROM information_schema.tables GROUP BY table_schema ORDER BY mb DESC" :: Tamaño de cada base.
+? sudo mariadb -e "SELECT table_schema, table_name, ROUND((data_length+index_length)/1024/1024,1) AS mb, ROUND(data_free/1024/1024,1) AS libre_mb FROM information_schema.tables ORDER BY data_length+index_length DESC LIMIT 15" :: Las 15 tablas más grandes, con espacio recuperable.
++ sudo mariadb -e "CREATE DATABASE tienda CHARACTER SET utf8mb4" :: Crea una base con soporte Unicode completo.
+! sudo mariadb -e "DROP DATABASE tienda" :: Elimina la base y sus datos. Hacé y probá un volcado antes.
+~ Usuarios y permisos
+? sudo mariadb -e "SELECT user, host, plugin FROM mysql.user" :: Usuarios y desde dónde pueden entrar. Revisá los que tienen % como host.
+? sudo mariadb -e "SHOW GRANTS FOR 'app'@'localhost'" :: Permisos de un usuario.
++ read -rsp 'Clave: ' C; echo; printf "CREATE USER 'app'@'localhost' IDENTIFIED BY '%s'" "$C" | sudo mariadb; unset C :: Crea el usuario sin dejar la contraseña en el historial ni en la lista de procesos. Evitá comillas simples y barras invertidas en la clave.
++ sudo mariadb -e "GRANT SELECT, INSERT, UPDATE, DELETE ON tienda.* TO 'app'@'localhost'" :: Permisos mínimos para una aplicación. No uses ALL ON *.*.
++ sudo mariadb -e "REVOKE DELETE ON tienda.* FROM 'app'@'localhost'" :: Quita un permiso.
++ sudo mariadb -e "ALTER USER 'app'@'localhost' ACCOUNT LOCK" :: Bloquea la cuenta. Se revierte con ACCOUNT UNLOCK. No corta conexiones abiertas.
+! sudo mariadb -e "DROP USER 'app'@'localhost'" :: Elimina el usuario. Primero bloquealo y confirmá que nada lo usa.
+~ Rendimiento y bloqueos
+? sudo mariadb -e "SHOW FULL PROCESSLIST" :: Conexiones y consultas en curso, con segundos de duración.
+? sudo mariadb -e "SELECT id, user, db, time, state, LEFT(info,100) AS consulta FROM information_schema.processlist WHERE command NOT IN ('Sleep','Daemon') ORDER BY time DESC" :: Solo las activas, de la más larga a la más corta.
+? sudo mariadb -e "SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_connected','Max_used_connections','Aborted_connects','Slow_queries')" :: Conexiones actuales, pico histórico y errores. Compará el pico con max_connections.
+? sudo mariadb -e "SELECT trx_mysql_thread_id AS id, trx_state, trx_started, trx_rows_locked, LEFT(trx_query,80) AS consulta FROM information_schema.innodb_trx ORDER BY trx_started" :: Transacciones abiertas. Una vieja y sin consulta suele ser la que bloquea al resto.
+? sudo mariadb -e "SHOW ENGINE INNODB STATUS\G" :: Detalle de InnoDB, con el último deadlock.
+? sudo mariadb -e "SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read%'" :: Si reads crece mucho frente a read_requests, falta memoria en innodb_buffer_pool_size.
++ sudo mariadb -e "SET GLOBAL slow_query_log=ON, GLOBAL long_query_time=1" :: Registra consultas de más de 1 segundo hasta el próximo reinicio. Vale para conexiones nuevas; vigilá el tamaño del log.
+? sudo mariadb -e "SELECT @@datadir, @@slow_query_log_file" :: Ubicación de ese log. Se resume con mariadb-dumpslow -s t.
+? sudo mariadb -e "EXPLAIN SELECT * FROM clientes WHERE email='a@b.com'" tienda :: Plan de una consulta. type=ALL recorre toda la tabla: probablemente falte un índice.
+! sudo mariadb -e "KILL QUERY 1234" :: Cancela la consulta y conserva la conexión. Una escritura grande puede tardar en deshacerse. KILL solo, sin QUERY, corta la conexión.
+~ Backup y restauración
++ sudo mariadb-dump --single-transaction --routines --events tienda | gzip > tienda-$(date +%F).sql.gz :: Volcado consistente de tablas InnoDB, sin frenar el servicio.
++ sudo mariadb-dump --single-transaction --routines --events --all-databases | gzip > todo-$(date +%F).sql.gz :: Todas las bases, con usuarios y permisos.
+? gunzip -c tienda-2026-12-29.sql.gz | tail -n 1 :: Debe terminar en "Dump completed". Si no, el volcado está cortado.
++ sudo mariadb -e "CREATE DATABASE tienda_prueba" && gunzip -c tienda-2026-12-29.sql.gz | sudo mariadb tienda_prueba :: Prueba de restauración en una base aparte. Es la única forma de validar el backup.
+! gunzip -c tienda-2026-12-29.sql.gz | sudo mariadb tienda :: Restaura sobre la base real y reemplaza sus tablas. Detené antes la aplicación.
++ sudo mariadb-backup --backup --target-dir=/srv/backup/mariadb :: Copia física en caliente, más rápida en bases grandes. Requiere mariadb-backup y una carpeta vacía.
++ sudo mariadb-backup --prepare --target-dir=/srv/backup/mariadb :: Paso obligatorio para que esa copia sea restaurable.
+~ Mantenimiento y réplica
+? sudo mariadb-check --all-databases :: Verifica las tablas. Hacelo con poca carga.
+! sudo mariadb -e "OPTIMIZE TABLE clientes" tienda :: Reconstruye la tabla y devuelve espacio. Necesita libre tanto como ocupa la tabla.
++ sudo mariadb-upgrade :: Ajusta tablas del sistema tras cambiar de versión mayor. Con backup previo.
+? sudo mariadb -e "SHOW REPLICA STATUS\G" :: En la réplica: ambos Running en Yes y Seconds_Behind_Master cerca de 0. Vacío si no hay réplica.
+# postgresql | PostgreSQL | Se administra como el usuario postgres del sistema. Debian 12 trae la versión 15 y Debian 13 la 17: ajustá el número en rutas y servicios.
+~ Estado y conexión
+? pg_lsclusters :: Versión, puerto, estado, datos y log de cada clúster. Propio de Debian.
+? systemctl status postgresql@17-main :: Estado del clúster. El servicio postgresql a secas figura activo aunque el clúster esté caído.
+? pg_isready -h 127.0.0.1 -p 5432 :: Si acepta conexiones. Útil en scripts y monitoreo.
++ sudo -u postgres psql :: Abre la consola SQL como administrador.
+? psql -h 192.168.1.20 -U app -d tienda :: Conexión remota. Pide la contraseña; para scripts, usá ~/.pgpass con permisos 600.
+? sudo tail -F /var/log/postgresql/postgresql-17-main.log :: Log en vivo.
+? sudo -u postgres psql -c "SHOW config_file" -c "SHOW hba_file" -c "SHOW listen_addresses" :: Archivos de configuración y dónde escucha.
+> Dentro de psql: \l bases, \c tienda cambia de base, \dt tablas, \d clientes columnas e índices, \du roles, \x salida vertical, \timing tiempos, \watch 2 repite, \q sale.
+~ Bases y tablas
+? sudo -u postgres psql -c "\l+" :: Bases con dueño, tamaño y codificación.
+? sudo -u postgres psql -d tienda -c "\dt+" :: Tablas con su tamaño.
+? sudo -u postgres psql -d tienda -c "SELECT relid::regclass AS tabla, pg_size_pretty(pg_total_relation_size(relid)) AS total, pg_size_pretty(pg_relation_size(relid)) AS datos, n_live_tup AS filas FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 15" :: Las 15 tablas más grandes. La diferencia entre total y datos son índices y textos largos.
++ sudo -u postgres createdb -O app tienda :: Crea una base cuyo dueño es el rol app.
+! sudo -u postgres dropdb tienda :: Elimina la base y sus datos. Hacé y probá un volcado antes.
+~ Roles y permisos
+? sudo -u postgres psql -c "\du" :: Roles y atributos. Superuser debería tenerlo solo postgres.
++ sudo -u postgres createuser --pwprompt app :: Crea un rol con login y pide la contraseña sin mostrarla.
++ sudo -u postgres psql -c "\password app" :: Cambia la contraseña sin que quede en logs ni historial.
++ sudo -u postgres psql -c "REVOKE CONNECT ON DATABASE tienda FROM PUBLIC" -c "GRANT CONNECT ON DATABASE tienda TO app" :: Por defecto cualquier rol puede conectarse a cualquier base: esto lo limita.
++ sudo -u postgres psql -d tienda -c "GRANT SELECT ON ALL TABLES IN SCHEMA public TO lectura" -c "ALTER DEFAULT PRIVILEGES FOR ROLE app IN SCHEMA public GRANT SELECT ON TABLES TO lectura" :: Solo lectura para el rol lectura, también en las tablas que app cree después. El rol debe existir y poder conectarse.
++ sudo -u postgres psql -c "ALTER ROLE app NOLOGIN" :: Bloquea el acceso. Se revierte con LOGIN. No corta sesiones abiertas.
+? sudo -u postgres psql -c "SELECT line_number, type, database, user_name, address, auth_method, error FROM pg_hba_file_rules" :: Reglas de acceso y errores de sintaxis antes de recargar. No debería haber trust.
+> Para habilitar una red en pg_hba.conf: hostssl tienda app 192.168.1.0/24 scram-sha-256. También hay que ajustar listen_addresses, que exige reiniciar, y el firewall.
+~ Rendimiento y bloqueos
+? sudo -u postgres psql -c "SELECT pid, usename, datname, state, now()-query_start AS duracion, left(query,80) AS consulta FROM pg_stat_activity WHERE state <> 'idle' AND pid <> pg_backend_pid() ORDER BY query_start" :: Consultas activas, la más larga primero. "idle in transaction" prolongado retiene bloqueos.
+? sudo -u postgres psql -c "SELECT pid, pg_blocking_pids(pid) AS bloqueado_por, wait_event_type, left(query,80) AS consulta FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0" :: Quién espera y quién lo bloquea.
+? sudo -u postgres psql -c "SELECT count(*) AS en_uso, current_setting('max_connections') AS maximo FROM pg_stat_activity WHERE backend_type='client backend'" :: Conexiones en uso contra el máximo.
+? sudo -u postgres psql -c "SELECT datname, round(100.0*blks_hit/nullif(blks_hit+blks_read,0),1) AS cache_pct, deadlocks, pg_size_pretty(temp_bytes) AS temporales FROM pg_stat_database WHERE datname IS NOT NULL" :: Aciertos de caché, deadlocks y temporales en disco. Muchos temporales: work_mem corto.
+? sudo -u postgres psql -d tienda -c "EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM clientes WHERE id=1" :: Plan y tiempos reales. ANALYZE ejecuta la consulta: no lo uses con UPDATE o DELETE.
++ sudo -u postgres psql -c "SELECT pg_cancel_backend(1234)" :: Cancela la consulta y conserva la conexión. Es el primer intento.
+! sudo -u postgres psql -c "SELECT pg_terminate_backend(1234)" :: Corta la conexión y deshace su transacción. Nunca uses kill -9: reinicia todo el clúster.
+~ Backup y restauración
++ sudo -u postgres pg_dump -Fc tienda > tienda-$(date +%F).dump :: Volcado comprimido y consistente de una base.
++ sudo -u postgres pg_dumpall --globals-only > globales.sql :: Roles y contraseñas cifradas, que pg_dump no incluye. Guardalo protegido.
+? pg_restore -l tienda-2026-12-29.dump | head -30 :: Lista el contenido y confirma que el archivo se puede leer.
++ sudo -u postgres createdb tienda_prueba && sudo -u postgres pg_restore -d tienda_prueba < tienda-2026-12-29.dump :: Prueba de restauración en una base aparte.
+! sudo -u postgres pg_restore --clean --if-exists --single-transaction -d tienda < tienda-2026-12-29.dump :: Restaura sobre la base real y reemplaza sus objetos. Si algo falla, no aplica nada. Detené antes la aplicación.
++ sudo -u postgres pg_basebackup -D /var/lib/postgresql/base-$(date +%F) -Ft -z -P -c fast :: Copia física de todo el clúster. -c fast evita esperar varios minutos el checkpoint, con un pico de disco. Después movela a otro equipo.
+~ Mantenimiento
+? sudo -u postgres psql -d tienda -c "SELECT relname, n_dead_tup, n_live_tup, last_autovacuum FROM pg_stat_user_tables ORDER BY n_dead_tup DESC LIMIT 10" :: Tablas con más filas muertas y último autovacuum.
++ sudo -u postgres vacuumdb --analyze --dbname tienda :: Limpia filas muertas y actualiza estadísticas, sin bloquear el uso.
+! sudo -u postgres psql -d tienda -c "VACUUM FULL clientes" :: Devuelve espacio al disco, pero bloquea la tabla por completo y necesita espacio para copiarla.
++ sudo -u postgres psql -d tienda -c "REINDEX TABLE CONCURRENTLY clientes" :: Reconstruye índices sin bloquear escrituras.
+~ Configuración, réplica y versión
+? sudo -u postgres psql -c "SELECT name, setting, unit, pending_restart FROM pg_settings WHERE source='configuration file' ORDER BY name" :: Valores configurados y cuáles esperan reinicio.
++ sudo -u postgres psql -c "ALTER SYSTEM SET log_min_duration_statement='1s'" -c "SELECT pg_reload_conf()" :: Registra consultas de más de 1 segundo, sin reiniciar. Se revierte con ALTER SYSTEM RESET. El log puede mostrar datos sensibles.
+? sudo -u postgres psql -c "SELECT pg_size_pretty(sum(size)) AS wal FROM pg_ls_waldir()" :: Espacio del WAL. Si crece sin parar, revisá slots de replicación o el archivado.
+? sudo -u postgres psql -c "SELECT client_addr, state, sync_state, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)) AS atraso FROM pg_stat_replication" :: En el primario: réplicas conectadas y su atraso.
+? sudo -u postgres psql -c "SELECT pg_is_in_recovery() AS es_replica, now()-pg_last_xact_replay_timestamp() AS atraso" :: En la réplica: confirma el rol y la demora. Sin escrituras en el primario, el atraso crece y es normal.
+! sudo pg_upgradecluster 15 main :: Migra el clúster a la versión nueva, con corte. Hacé backup. Si ya existe un clúster main de la versión nueva, da error: confirmá que esté vacío antes de quitarlo.
+# logs | Logs | En Debian 12 y 13 todo va al journal: sin rsyslog no existen /var/log/syslog ni auth.log. Las opciones de journalctl se combinan entre sí. Para ver todo sin sudo, el usuario debe estar en el grupo adm o systemd-journal.
+~ Por servicio
+? sudo journalctl -u nginx -n 100 --no-pager :: Últimas 100 líneas, sin paginador.
+? sudo journalctl -u nginx -f :: En vivo. Suma -n 50 para arrancar con contexto.
+? sudo journalctl -u nginx -r :: Lo más nuevo primero.
+? sudo journalctl -xeu nginx :: Va al final y agrega explicaciones. Es lo primero a correr cuando un servicio no arranca.
+? sudo journalctl -u nginx -u mariadb --since '30 min ago' :: Dos servicios intercalados por hora, para ver cuál falló primero.
+? sudo journalctl -u nginx -I :: Solo desde el último arranque del servicio. Debian 13 en adelante.
+? sudo journalctl -t cron -n 50 :: Por identificador del programa, cuando no conocés la unidad.
+? sudo journalctl _PID=1234 :: Un proceso puntual. También _UID=1000 o _COMM=sshd.
+? sudo journalctl -F _SYSTEMD_UNIT | sort :: Lista las unidades que tienen registros.
+~ Por fecha y hora
+? sudo journalctl --since today :: Desde las 00:00 de hoy. También yesterday, '1 hour ago' o '2 days ago'.
+? sudo journalctl --since '2026-12-29 08:00' --until '2026-12-29 09:30' :: Ventana exacta de un incidente.
+? sudo journalctl --since 08:00 --until 09:30 -p warning :: La misma idea para hoy, solo advertencias y errores.
+~ Por gravedad
+? sudo journalctl -p err -b :: Errores y peores desde el arranque. Niveles: emerg, alert, crit, err, warning, notice, info, debug.
+? sudo journalctl -p warning..warning --since today :: Solo ese nivel, sin los más graves.
+? sudo journalctl -p err -f :: Errores de todo el sistema en vivo.
+~ Por texto
+? sudo journalctl -u nginx -g 'timeout|refused' :: Busca una expresión. En minúsculas ignora mayúsculas.
+? sudo journalctl -u nginx --since today | grep -C 5 'timeout' :: Con 5 líneas de contexto antes y después. -B solo antes, -A solo después.
+? sudo journalctl -u nginx -f | grep --line-buffered -Ei 'error|warn' :: Filtra en vivo, sin demoras del buffer.
+? sudo journalctl -u nginx --since today | grep -Ev 'healthcheck|GET /status' :: Excluye el ruido.
+~ Contar y encontrar lo que más se repite
+? sudo journalctl -p err --since today -o cat | sort | uniq -c | sort -rn | head -20 :: Los errores más repetidos de hoy.
+? sudo journalctl --since today --no-pager | awk '{print $5}' | sed 's/\[.*//; s/:$//' | sort | uniq -c | sort -rn | head :: Qué programa escribe más. Útil si el journal crece.
+? sudo journalctl -u nginx --since today -o short-iso | cut -c1-13 | sort | uniq -c :: Líneas por hora: muestra cuándo empezó el problema.
+~ Arranques y kernel
+? journalctl --list-boots :: Arranques registrados, con fecha de inicio y fin.
+? sudo journalctl -b -1 -e :: Final del arranque anterior. Si se corta sin mensajes de apagado, sospechá de energía o cuelgue.
+? sudo journalctl -b -1 -p err :: Errores del arranque anterior.
+? sudo journalctl -k -b :: Kernel desde el arranque. Con -f, en vivo: conectá un disco y mirá qué detecta.
+? sudo journalctl -k -g 'i/o error|ata[0-9]+|nvme|ext4-fs error' :: Señales de falla de disco o filesystem.
+? sudo dmesg -T --level=err,warn :: Buffer actual del kernel. La hora puede desviarse si el equipo estuvo suspendido.
+~ Accesos y seguridad
+? sudo journalctl -t sshd -t sshd-session --since today | grep -E 'Failed password|Invalid user' :: Intentos fallidos por SSH. Sirve en Debian 12 y 13.
+? sudo journalctl -t sshd -t sshd-session --since '7 days ago' | grep 'Failed password' | grep -oE 'from [0-9a-fA-F.:]+' | sort | uniq -c | sort -rn | head :: IP con más intentos en la semana.
+? sudo journalctl -g 'authentication failure' --since today :: Fallos de autenticación de cualquier servicio, incluido sudo.
+? sudo journalctl -t useradd -t usermod -t userdel -t groupadd -t passwd --since '30 days ago' :: Altas, bajas y cambios de cuentas y contraseñas.
+~ Archivos en /var/log
+? sudo ls -lt /var/log | head -20 :: Los logs escritos más recientemente.
+? sudo tail -F /var/log/nginx/access.log /var/log/nginx/error.log :: Varios archivos en vivo. -F sigue aunque el archivo rote; -f no.
+? sudo less +F /var/log/nginx/error.log :: En vivo con pausa: Ctrl+C para buscar, F para seguir.
+? sudo less +G /var/log/nginx/error.log :: Abre directamente al final. ?texto busca hacia atrás.
+? sudo zgrep -i 'timeout' /var/log/nginx/error.log* :: Busca también en los rotados y comprimidos.
+? sudo zcat -f /var/log/nginx/error.log* | wc -l :: Une actuales y comprimidos para procesarlos juntos.
+? sudo grep -rliE 'error|fail' /var/log :: Qué archivos contienen errores, solo los nombres.
+? sudo lnav /var/log/nginx :: Visor con colores, filtros y línea de tiempo común. Requiere lnav.
+~ Logs web (nginx o Apache, formato combined)
+? sudo awk '{print $9}' /var/log/nginx/access.log | sort | uniq -c | sort -rn :: Cantidad por código HTTP.
+? sudo awk '$9 ~ /^5/ {print $9, $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head :: URL con más errores 5xx.
+? sudo awk '$9 == 404 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head :: URL inexistentes más pedidas. Suele mostrar escaneos.
+? sudo awk '{print substr($4,2,17)}' /var/log/nginx/access.log | uniq -c | sort -rn | head :: Los minutos con más tráfico.
+? sudo awk -F'"' '{print $6}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head :: Navegadores y bots más frecuentes.
+~ Formato y exportación
+? sudo journalctl -u nginx -o short-iso :: Fecha ISO con zona horaria. -o cat muestra solo el mensaje.
+? sudo journalctl -u nginx -n 1 -o json-pretty :: Todos los campos de un registro, para saber por cuáles filtrar.
+? sudo journalctl --since '2026-12-29 08:00' --until '2026-12-29 09:30' -o short-iso-precise > incidente.log && sha256sum incidente.log > incidente.log.sha256 :: Exporta la evidencia con su hash, para adjuntar a un informe.
+? sudo journalctl -D /mnt/var/log/journal -p err -n 200 :: Lee el journal de otro sistema, por ejemplo el disco de un servidor que no arranca, montado en /mnt.
+~ Conservación, rotación y prueba
+? ls -d /var/log/journal && sudo journalctl --verify :: Si la carpeta existe, el journal sobrevive a los reinicios. --verify comprueba su integridad.
+? sudo cat /var/lib/logrotate/status :: Última rotación de cada archivo.
++ sudo logrotate -vf /etc/logrotate.d/nginx :: Fuerza la rotación y muestra el detalle. Puede eliminar la copia más antigua.
++ printf '/var/log/app/*.log {\n  daily\n  rotate 14\n  maxsize 200M\n  compress\n  delaycompress\n  missingok\n  notifempty\n  copytruncate\n}\n' | sudo tee /etc/logrotate.d/app :: Rotación para una aplicación propia, 14 copias. copytruncate evita reiniciarla, pero puede perder alguna línea al rotar.
++ logger -t prueba -p user.warning 'mensaje de prueba' :: Escribe en el log. Sirve para probar alertas o el envío al SIEM; se ve con journalctl -t prueba.
++ sudo apt install rsyslog :: Recupera /var/log/syslog y auth.log, si una herramienta los necesita. Duplica el espacio usado por logs.
+# red | Red | Diagnosticá por capas: enlace, IP, ruta, DNS, puerto y aplicación.
+~ Interfaces y enlace
+? ip -br a :: Interfaces e IP, en resumen.
+? ip -br link :: Estado del enlace y MAC.
+? ip -s link show eth0 :: Errores y descartes. Si suben, sospechá de cable, puerto o driver.
+? sudo ethtool eth0 :: Velocidad, dúplex y si hay enlace. Requiere ethtool.
+? ip neigh :: Tabla ARP. FAILED indica que el vecino no responde en la LAN.
+? sudo arping -c 3 -I eth0 192.168.1.1 :: Prueba en capa 2, aunque el equipo bloquee ping. Requiere arping o iputils-arping.
+~ Rutas y conectividad
+? ip r :: Rutas y gateway.
+? ip route get 8.8.8.8 :: Interfaz, gateway e IP de origen que usaría para ese destino.
+? ping -c 4 1.1.1.1 :: Conectividad por IP. Si responde y por nombre no, es DNS.
+? ping -c 3 -M do -s 1472 1.1.1.1 :: Prueba MTU 1500 sin fragmentar. Si falla y un ping normal no, hay una MTU menor, típico en VPN.
+? tracepath 1.1.1.1 :: Saltos y MTU del camino. Requiere iputils-tracepath.
+? mtr -rwc 20 1.1.1.1 :: Pérdida y latencia por salto. Requiere mtr-tiny.
+~ DNS
+? cat /etc/resolv.conf :: Servidores DNS configurados.
+? getent hosts deb.debian.org :: Resolución tal como la usa el sistema, con /etc/hosts incluido.
+? dig +short deb.debian.org @1.1.1.1 :: Consulta directa a un DNS. Requiere bind9-dnsutils.
+? dig +trace debian.org :: Sigue la delegación desde los servidores raíz.
+? dig -x 1.1.1.1 +short :: Resolución inversa.
+? dig +short MX debian.org :: Servidores de correo. También sirve con TXT, NS o SOA.
+? dig +short _ldap._tcp.dc._msdcs.empresa.local SRV :: Controladores de dominio de Active Directory. Cambiá empresa.local por tu dominio.
+~ Puertos y conexiones
+? sudo ss -tulpn :: Puertos en escucha y proceso dueño.
+? sudo ss -tlnp 'sport = :443' :: Quién ocupa un puerto.
+? ss -tn state established :: Conexiones TCP activas.
+? ss -s :: Totales por estado.
+? nc -zv servidor 443 :: Prueba si un puerto TCP responde. Rechazado: nada escucha. Timeout: suele ser firewall. Requiere netcat-openbsd.
+? sudo nmap -sn 192.168.1.0/24 :: Equipos activos en la red. Requiere nmap. Solo en redes propias o con autorización.
+? nmap -sV -p 22,80,443 192.168.1.10 :: Servicios y versiones en esos puertos. Misma condición.
+~ HTTP y TLS
+? curl -Iv https://ejemplo.com :: Cabeceras HTTP y negociación TLS.
+? curl -o /dev/null -s -w 'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} total=%{time_total} http=%{http_code}\n' https://ejemplo.com :: En qué etapa se va el tiempo.
+? curl -I --resolve ejemplo.com:443:192.168.1.10 https://ejemplo.com :: Prueba un servidor puntual sin tocar DNS.
+? openssl s_client -connect ejemplo.com:443 -servername ejemplo.com </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates :: Titular, emisor y vencimiento del certificado.
+~ Tráfico y ancho de banda
+? sudo tcpdump -ni eth0 port 53 :: Captura tráfico DNS. Reemplazá eth0 por tu interfaz.
+? sudo tcpdump -ni eth0 host 192.168.1.10 and port 443 -c 200 -w captura.pcap :: Guarda 200 paquetes para Wireshark. Puede contener datos sensibles.
+? sudo iftop -nNP -i eth0 :: Consumo por conexión en vivo. Requiere iftop.
+? sudo nethogs eth0 :: Consumo por proceso. Requiere nethogs.
+? iperf3 -c 192.168.1.10 :: Ancho de banda real. Requiere iperf3 -s en el otro extremo y satura el enlace durante la prueba.
+~ Configurar
+? cat /etc/network/interfaces /etc/network/interfaces.d/* :: Configuración persistente con ifupdown, el método habitual en Debian servidor.
++ sudo ip addr add 192.168.1.50/24 dev eth0 :: Suma una IP hasta el próximo reinicio. Se revierte con ip addr del.
++ sudo ip route add 10.20.0.0/16 via 192.168.1.254 :: Ruta temporal. Se revierte con ip route del.
++ sudo ip link add link eth0 name eth0.20 type vlan id 20 && sudo ip link set eth0.20 up :: Interfaz temporal en la VLAN 20. El puerto del switch debe llevarla etiquetada.
+? sudo wg show :: Estado de WireGuard: último handshake y tráfico por peer.
++ sudo hostnamectl set-hostname srv01 :: Cambia el nombre del equipo. Actualizá también /etc/hosts.
+! sudo ip link set eth0 down :: Baja la interfaz. Por SSH te deja afuera.
+! sudo systemctl restart networking :: Reaplica /etc/network/interfaces. Por SSH podés quedarte sin acceso: tené consola a mano.
+# firewall | Firewall nftables | Es el firewall nativo de Debian. Usá una sola herramienta para administrar reglas: nftables o ufw, no las dos.
+? sudo nft list ruleset :: Reglas activas, incluidas las que crean Docker, ufw o fail2ban.
+? sudo nft -c -f /etc/nftables.conf :: Valida el archivo sin aplicarlo.
+? sudo sh -c 'nft list ruleset > /root/nft-antes.txt' :: Guarda las reglas actuales como referencia antes de un cambio.
+! sudo systemctl reload nftables :: Aplica /etc/nftables.conf. Reemplaza las reglas y puede borrar las de Docker.
+# ufw | Firewall ufw | Capa simple sobre el firewall del kernel. Orden seguro: permitir SSH, definir políticas y recién después activar.
+~ Consultar
+? sudo ufw status verbose :: Estado, políticas por defecto y reglas.
+? sudo ufw status numbered :: Reglas numeradas, para borrar o insertar.
+? sudo ufw show added :: Reglas cargadas, aunque ufw esté inactivo. Revisalas antes de activar.
+? sudo ufw app list :: Perfiles de aplicaciones instaladas.
+? sudo ufw --dry-run allow 443/tcp :: Muestra qué haría la regla, sin aplicarla.
+~ Puesta en marcha
++ sudo apt install ufw :: Instala. Queda inactivo.
++ sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp :: 1. SSH solo desde la red de gestión. Cambiá red y puerto por los tuyos.
++ sudo ufw default deny incoming && sudo ufw default allow outgoing :: 2. Bloquea lo entrante y permite lo saliente.
+! sudo ufw enable :: 3. Activa ahora y en cada arranque. Sin la regla de SSH te deja afuera.
+~ Reglas
++ sudo ufw allow 443/tcp comment 'HTTPS publico' :: Abre un puerto a todos, con comentario para auditoría.
++ sudo ufw allow 60000:60100/udp :: Rango de puertos. Exige indicar el protocolo.
++ sudo ufw allow in on wg0 to any port 5432 proto tcp :: Permite PostgreSQL solo por la interfaz de la VPN.
++ sudo ufw limit 22/tcp :: Frena una IP con 6 o más conexiones en 30 segundos. Abre el puerto a cualquier origen: no lo sumes si ya restringiste por red.
++ sudo ufw insert 1 deny from 203.0.113.50 :: Bloquea una IP. Va primera porque gana la primera regla que coincide.
++ sudo ufw route allow in on eth1 out on eth0 :: Permite tráfico reenviado entre interfaces, si el equipo hace de router.
++ sudo ufw delete allow 443/tcp :: Borra una regla por su definición.
++ sudo ufw delete 3 :: Borra la regla 3. Los números se corren después de cada borrado.
+~ Logs y reversión
++ sudo ufw logging low :: Registra lo bloqueado. Niveles altos pueden llenar /var.
+? sudo journalctl -k --grep 'UFW BLOCK' --since '1 hour ago' :: Conexiones bloqueadas en la última hora.
++ sudo ufw reload :: Reaplica las reglas.
+! sudo ufw disable :: Desactiva el firewall y conserva las reglas. El equipo queda expuesto.
+! sudo ufw reset :: Desactiva y borra todas las reglas. Deja copia en /etc/ufw.
+> Los puertos que publica Docker no pasan por las reglas de ufw. Para servicios internos, publicá en 127.0.0.1:puerto o filtrá en la cadena DOCKER-USER.
+# fail2ban | Fail2ban | Bloquea IP que repiten intentos fallidos. Complementa a las claves SSH y al firewall, no los reemplaza.
+~ Instalar y configurar
++ sudo apt install fail2ban python3-systemd :: Instala con soporte para leer el journal.
++ printf '[DEFAULT]\nignoreip = 127.0.0.1/8 ::1 192.168.1.0/24\nbantime = 1h\nfindtime = 10m\nmaxretry = 5\n\n[sshd]\nenabled = true\nbackend = systemd\n' | sudo tee /etc/fail2ban/jail.d/local.conf :: Protege SSH: 5 fallos en 10 minutos bloquean por 1 hora. Poné tu red de gestión en ignoreip. No edites jail.conf: lo pisa el paquete.
+? sudo fail2ban-client -t :: Valida la configuración.
++ sudo systemctl enable fail2ban && sudo systemctl restart fail2ban :: Habilita y aplica la configuración.
+> Si usás ufw, agregá banaction = ufw en [DEFAULT] para que los bloqueos se vean en ufw status.
+~ Consultar
+? sudo fail2ban-client ping :: Comprueba que el servidor responde. Debe devolver pong.
+? sudo fail2ban-client status :: Jails activas.
+? sudo fail2ban-client status sshd :: Fallos e IP bloqueadas en la jail sshd.
+? sudo fail2ban-client banned :: IP bloqueadas en todas las jails.
+? sudo fail2ban-client get sshd bantime :: Valor efectivo. También findtime, maxretry e ignoreip.
+? sudo tail -F /var/log/fail2ban.log :: Detecciones y bloqueos en vivo.
+? sudo grep -h ' Ban ' /var/log/fail2ban.log | awk '{print $NF}' | sort | uniq -c | sort -rn | head :: Las IP con más bloqueos.
+~ Bloquear y desbloquear
++ sudo fail2ban-client set sshd unbanip 203.0.113.50 :: Desbloquea una IP en esa jail.
++ sudo fail2ban-client unban 203.0.113.50 :: La desbloquea en todas.
++ sudo fail2ban-client set sshd banip 203.0.113.50 :: Bloquea a mano. Vence según bantime.
++ sudo fail2ban-client set sshd addignoreip 192.168.1.10 :: Excepción temporal: se pierde al reiniciar el servicio.
+! sudo fail2ban-client unban --all :: Quita todos los bloqueos.
+~ Probar y recargar
+? sudo fail2ban-regex systemd-journal sshd :: Prueba el filtro contra el journal y cuenta coincidencias. Con cero, la jail no detecta nada.
++ sudo fail2ban-client reload sshd :: Recarga solo esa jail.
+# ssh | SSH y túneles | Acceso remoto seguro.
++ ssh-keygen -t ed25519 -C 'juan@notebook' :: Genera un par de claves. Protegela con passphrase.
++ ssh-copy-id juan@servidor :: Instala tu clave pública en el servidor.
+? ssh -v juan@servidor :: Muestra en qué paso falla la conexión.
++ ssh -L 8080:127.0.0.1:80 juan@servidor :: Túnel: el puerto 80 remoto queda en tu localhost:8080.
+? sudo sshd -T | grep -Ei 'permitroot|passwordauth|pubkey' :: Configuración efectiva.
++ printf 'PermitRootLogin no\nPasswordAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/10-hardening.conf :: Hardening básico. Primero comprobá que entrás con clave y con un usuario que tenga sudo.
+! sudo sshd -t && sudo systemctl reload ssh :: Valida y aplica. Dejá abierta la sesión actual y probá desde otra.
+# paquetes | Paquetes APT | Instalar, actualizar y rastrear paquetes.
++ sudo apt update :: Actualiza el índice de paquetes.
+? apt list --upgradable :: Qué hay para actualizar.
+? apt -s upgrade :: Simula la actualización.
++ sudo apt upgrade :: Actualiza sin quitar paquetes. En producción, con backup o snapshot y ventana.
++ sudo apt install nginx :: Instala.
+? apt search palabra :: Busca paquetes.
+? apt policy nginx :: Versión instalada, candidata y origen.
+? dpkg -S /usr/bin/ls :: A qué paquete pertenece un archivo.
+? dpkg -L nginx :: Archivos que instaló un paquete.
++ sudo apt-mark hold nginx :: Congela la versión. unhold la libera.
+! sudo apt purge nginx :: Desinstala y borra su configuración. remove la conserva.
+! sudo apt autoremove --purge :: Quita dependencias huérfanas. Leé la lista antes de aceptar.
++ sudo dpkg --configure -a && sudo apt -f install :: Repara una instalación interrumpida.
+? ls /var/run/reboot-required :: Si existe, hay un reinicio pendiente. Depende de unattended-upgrades u otro paquete que lo genere.
+? less /var/log/apt/history.log :: Historial de cambios de paquetes.
+# backup | Compresión y backup | Un backup vale cuando probaste restaurarlo. Los espejos y copias por fecha con rsync están en Copiar y transferir.
++ sudo tar -czpf etc-$(date +%F).tar.gz /etc :: Respalda /etc con permisos y fecha en el nombre. Contiene hashes y claves: protegelo.
+? tar -tzf respaldo.tar.gz | head :: Lista el contenido sin extraer.
++ mkdir -p restore && tar -xzpf respaldo.tar.gz -C restore/ :: Extrae en una carpeta aparte, sin pisar nada.
++ zip -r carpeta.zip carpeta/ :: Comprime para Windows. Requiere zip; se extrae con unzip.
+> Los volcados y restauraciones de bases de datos están en las secciones MariaDB y PostgreSQL.
+# tareas | Tareas programadas | Cron y timers de systemd.
+? crontab -l :: Tus tareas. Con sudo y -u juan, las de otro usuario.
++ crontab -e :: Edita tus tareas. Cuidado: crontab -r las borra todas sin preguntar.
+? ls /etc/cron.* /etc/crontab :: Tareas del sistema.
+? systemctl list-timers --all :: Timers, última y próxima ejecución.
+? systemd-analyze calendar 'Mon..Fri 02:30' :: Comprueba una expresión horaria.
+? journalctl -u cron --since today :: Qué ejecutó cron hoy.
+> Formato: minuto hora día mes día-de-semana. Ejemplo diario a las 02:30, sin superposición: 30 2 * * * flock -n /tmp/backup.lock /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1
+# sistema | Información del sistema | Versión y hardware.
+? cat /etc/debian_version :: Versión exacta de Debian.
+? hostnamectl :: Nombre, sistema, kernel y tipo de virtualización.
+? uname -r :: Kernel en ejecución.
+? lscpu :: Procesador.
+? sudo dmidecode -t system :: Fabricante, modelo y número de serie.
+! sudo systemctl reboot :: Reinicia. Avisá, verificá backups y revisá fstab antes.
+# hora | Hora, zona horaria y NTP | Una hora incorrecta rompe Kerberos (tolera 5 minutos), TLS, tareas programadas y la correlación de logs. Usá un solo cliente NTP por servidor.
+~ Ver fecha y hora
+? timedatectl :: Hora local, UTC, zona y si está sincronizada. Es lo primero a mirar.
+? date '+%F %T %Z %z' :: Fecha, hora, zona y diferencia con UTC. date solo usa el formato del idioma.
+? date -u :: Hora UTC, para comparar servidores de distintas zonas.
+? TZ=Europe/Madrid date :: Hora en otra ciudad, sin cambiar la del sistema.
+? date +%s :: Fecha en segundos Unix.
+? date -d @1798560000 '+%F %T %Z' :: Convierte segundos Unix a fecha legible.
+? date -d '7 days ago' +%F :: Calcula fechas para scripts. También 'yesterday', 'next monday' o '+3 months'.
+? uptime -s :: Fecha y hora del último arranque.
+~ Zona horaria
+? timedatectl list-timezones | grep -i argentina :: Busca el nombre exacto de una zona.
+? ls -l /etc/localtime :: Zona configurada: es un enlace a /usr/share/zoneinfo.
++ sudo timedatectl set-timezone America/Argentina/Buenos_Aires :: Cambia la zona. No altera la hora UTC. En servidores de varios países conviene Etc/UTC.
++ sudo dpkg-reconfigure tzdata :: Lo mismo, con menú.
++ sudo systemctl restart cron rsyslog :: Los servicios ya iniciados pueden conservar la zona anterior. Reiniciá los que dependan de la hora; quitá rsyslog si no lo usás.
+? zdump -v Europe/Madrid | grep 2026 :: Cambios de horario de verano de un año. Sin salida, la zona no cambia, como en Argentina.
+~ Formato e idioma de la fecha
+? locale :: Idioma y formatos activos. LC_TIME define la fecha.
++ sudo dpkg-reconfigure locales :: Genera idiomas, por ejemplo es_AR.UTF-8, y elige el predeterminado.
++ sudo update-locale LC_TIME=es_AR.UTF-8 :: Cambia solo el formato de fecha, desde la próxima sesión. El idioma debe estar generado.
+~ Ajuste manual y reloj de hardware
+! sudo timedatectl set-ntp false && sudo timedatectl set-time '2026-12-29 16:30:00' :: Fija la hora a mano, solo si no hay NTP disponible. Un salto puede afectar bases de datos, cron, sesiones y certificados.
++ sudo timedatectl set-ntp true :: Vuelve a activar la sincronización.
+? sudo hwclock --show :: Hora del reloj de hardware. En Debian 13 requiere util-linux-extra.
++ sudo hwclock --systohc :: Copia la hora del sistema al hardware. Hacelo con la hora ya sincronizada.
++ sudo timedatectl set-local-rtc 0 :: Mantiene el hardware en UTC, lo recomendado.
+~ Qué cliente NTP está activo
+? systemctl is-active chrony systemd-timesyncd ntpsec :: Una línea por servicio, en ese orden. Debe haber uno solo activo.
+? timedatectl timesync-status :: Servidor y desfase con systemd-timesyncd, el cliente básico. No aplica a chrony.
+~ Instalar y configurar chrony
++ sudo apt install chrony :: Instala e inicia chrony. Reemplaza a systemd-timesyncd y ya viene con los servidores de Debian.
+? grep -vE '^(#|!|$)' /etc/chrony/chrony.conf :: Configuración activa, sin comentarios.
+? sudo chronyd -Q -t 10 'server 192.168.1.10 iburst' :: Prueba un servidor y muestra el desfase, sin tocar el reloj ni el servicio.
++ echo 'pool ar.pool.ntp.org iburst maxsources 4' | sudo tee /etc/chrony/sources.d/publicos.sources :: Suma servidores públicos cercanos. El archivo debe terminar en .sources.
++ echo 'server 192.168.1.10 iburst prefer' | sudo tee /etc/chrony/sources.d/interno.sources :: Suma tu servidor interno como preferido. En equipos unidos a Active Directory, usá el controlador de dominio.
++ echo 'server time.cloudflare.com iburst nts' | sudo tee /etc/chrony/sources.d/nts.sources :: Fuente autenticada con NTS, que evita respuestas falsas. Requiere salida a TCP 4460 y UDP 123.
++ sudo chronyc reload sources :: Aplica los cambios de sources.d sin reiniciar.
++ sudo sed -i.bak -E 's/^(pool|server) /#&/' /etc/chrony/chrony.conf :: Comenta los servidores de Debian y deja copia .bak. Solo si ya definiste otros en sources.d.
+? sudo chronyd -p >/dev/null && echo configuracion correcta :: Valida la configuración antes de reiniciar.
++ sudo systemctl restart chrony && systemctl status chrony --no-pager :: Aplica los cambios de chrony.conf o conf.d.
+~ Verificar chrony
+? chronyc tracking :: Servidor en uso y desfase. System time debe ser de milisegundos y Leap status, Normal.
+? chronyc sources -v :: Fuentes con leyenda. ^* es la elegida, ^+ se combina, ^? no responde, ^x tiene hora incorrecta. Reach 377 indica las últimas 8 consultas correctas.
+? chronyc sourcestats :: Estabilidad de cada fuente.
+? chronyc activity :: Cuántas fuentes están en línea.
+? sudo chronyc ntpdata :: Detalle de los paquetes por servidor. Total RX en 0: firewall o red.
+? sudo chronyc authdata :: Estado de la autenticación. En NTS, Cook debe ser mayor que 0.
+? chronyc waitsync 30 0.1 :: Espera hasta estar sincronizado con menos de 0,1 segundos. Útil en scripts antes de iniciar servicios.
+? sudo journalctl -u chrony --since today :: Cambios de fuente y saltos de hora.
+! sudo chronyc makestep :: Corrige de inmediato un desfase grande, con un salto. Sin esto chrony ajusta de a poco. En bases de datos, hacelo en una ventana.
+~ Chrony como servidor NTP de la red
++ printf 'allow 192.168.1.0/24\nlocal stratum 10\n' | sudo tee /etc/chrony/conf.d/servidor.conf && sudo systemctl restart chrony :: Da hora a tu red. local stratum 10 permite seguir respondiendo aunque caiga internet. En ese caso tracking igual dice Normal: si Reference ID es 7F7F0101, está usando su propio reloj.
++ sudo ufw allow from 192.168.1.0/24 to any port 123 proto udp :: Abre NTP solo a tu red. Nunca lo publiques a internet.
+? sudo ss -ulpn 'sport = :123' :: Confirma que escucha. Si no hay allow, es normal que no aparezca.
+? sudo chronyc clients :: Equipos que consultan la hora.
+? sudo chronyc serverstats :: Consultas recibidas y descartadas.
+> En contenedores LXC y Docker la hora viene del host: configurá chrony en el host, por ejemplo en Proxmox. En una VM usá chrony y desactivá la sincronización periódica del hipervisor, para que no compitan.
+# seguridad | Auditoría de seguridad | Revisión rápida, casi toda de solo lectura.
+~ Quién está conectado
+? w :: Usuarios conectados, IP de origen, inactividad y qué ejecuta cada uno.
+? who -u :: Sesiones abiertas con hora de ingreso, inactividad y PID.
+? whoami; logname :: Usuario actual y usuario con el que se inició la sesión. Difieren si usaste su o sudo.
+? loginctl list-sessions :: Sesiones según systemd, con su ID. Es la referencia más completa en Debian 13.
+? loginctl user-status juan :: Sesiones y procesos de un usuario.
+? ps -u juan -o pid,tty,lstart,cmd :: Qué está ejecutando juan y desde cuándo.
+? sudo ss -tnp state established '( sport = :22 )' :: Conexiones SSH activas con IP de origen. Cambiá el puerto si usás otro.
+? sudo journalctl -t sshd -t sshd-session --since today | grep Accepted :: Ingresos SSH aceptados hoy: usuario, IP y si usó clave o contraseña.
+! sudo loginctl terminate-session 12 :: Cierra esa sesión. El ID sale de list-sessions. Corta lo que esté ejecutando: verificá que no sea la tuya.
+! sudo loginctl terminate-user juan :: Cierra todas las sesiones de juan. No impide que vuelva a entrar: para eso, bloqueá la cuenta.
+~ Historial del usuario logueado
+? history :: Historial de la sesión actual, numerado. Es de bash: no funciona con sudo adelante.
+? history 50 :: Últimos 50 comandos.
+? history | grep -i 'systemctl' :: Busca en tu historial. Con Ctrl+R buscás de forma interactiva.
+? HISTTIMEFORMAT='%F %T ' && history :: Muestra fecha y hora. En comandos guardados antes de activar esta variable, la fecha no es real.
++ history -a :: Guarda ya en ~/.bash_history. Normalmente se escribe recién al cerrar la sesión.
++ echo "export HISTTIMEFORMAT='%F %T '" | sudo tee -a /etc/bash.bashrc :: Activa fecha y hora para todos los usuarios de bash, desde su próxima sesión.
++ history -d 120 && history -w :: Borra la entrada 120, por ejemplo una contraseña tipeada por error. Igual cambiá esa contraseña.
+~ Historial de otro usuario, desde root
+? sudo tail -n 50 "$(getent passwd juan | cut -d: -f6)/.bash_history" :: Últimos 50 comandos de juan. Obtiene su home automáticamente.
+? sudo awk '/^#[0-9]+$/ {f=strftime("%F %T  ", substr($0,2)+0); next} {print f $0}' /home/juan/.bash_history :: Historial de juan con fecha legible, si tenía HISTTIMEFORMAT activo.
+? sudo grep -n 'sudo' /home/juan/.bash_history :: Busca un texto en el historial de juan.
+? sudo sh -c 'grep -H "rm -r" /root/.bash_history /home/*/.bash_history' :: Busca un comando en el historial de todos los usuarios y de root.
+? sudo ls -la /home/juan/.bash_history /home/juan/.zsh_history :: Fecha, tamaño y dueño. Vacío o enlazado a /dev/null puede indicar que lo borraron. zsh usa su propio archivo.
+? sudo journalctl _COMM=sudo --since today | grep 'juan : ' :: Lo que juan ejecutó con sudo hoy. Queda en el journal aunque borre su historial.
+> El historial no es evidencia confiable: el usuario puede editarlo o borrarlo, y los comandos de una sesión abierta todavía no están en el archivo. Para auditoría formal (ISO 27001) usá auditd y enviá los logs a un SIEM como Wazuh. Avisá a los usuarios que hay monitoreo y limitá quién accede: puede contener contraseñas.
+~ Registro confiable con auditd
++ sudo apt install auditd :: Instala el registro de auditoría del kernel.
++ echo '-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=unset -k comandos' | sudo tee /etc/audit/rules.d/comandos.rules && sudo augenrules --load :: Registra cada programa ejecutado por usuarios reales, incluso tras usar sudo o su. Genera volumen: vigilá /var/log/audit.
+? sudo ausearch -k comandos -ul "$(id -u juan)" -ts today -i :: Qué ejecutó juan hoy, según el usuario con el que inició sesión.
+~ Cuentas, archivos y endurecimiento
+? awk -F: '$3==0' /etc/passwd :: Cuentas con UID 0. Solo debería aparecer root.
+? sudo awk -F: '$2==""' /etc/shadow :: Cuentas sin contraseña. Lo esperado es una salida vacía.
+? getent group sudo docker adm :: Quién tiene acceso privilegiado.
+? sudo find / -xdev -perm /6000 -type f -ls :: Binarios setuid y setgid. Compará contra una lista base.
+? sudo find / -xdev -type d -perm -0002 ! -perm -1000 -ls :: Directorios donde cualquiera escribe, sin sticky bit.
+? sudo find /home /root -name authorized_keys -exec ls -l {} + :: Claves SSH autorizadas.
+? sudo debsums -s :: Archivos de paquetes alterados. Requiere debsums.
+? sudo lynis audit system :: Auditoría de hardening con puntaje. Requiere lynis.
++ sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades :: Activa parches de seguridad automáticos.
+</script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),slug=s=>norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const lv={'?':0,'+':1,'!':2},ln=['Consulta','Modifica','Riesgo'],S=[],az={};let s,g,k=0;
+for(const l of $('data').textContent.trim().split('\n')){const t=l[0],r=l.slice(2);
+ if(t==='#'){const[a,b,c]=r.split(' | ');s={id:a,t:b,d:c,g:[]};S.push(s);g={t:'',i:[]};s.g.push(g)}
+ else if(t==='~'){g={t:r,i:[]};s.g.push(g)}
+ else if(t==='>')g.i.push({n:r});
+ else if(t==='@')s.calc=1;
+ else{const p=r.indexOf(' :: '),c=r.slice(0,p),o={c,d:r.slice(p+4),l:lv[t],id:'c'+(++k)};g.i.push(o);
+  const w=c.replace(/^cd \/ && /,'').replace(/^sudo (-u \w+ )?(?!-|sh )/,'').split(' ')[0];
+  if(/^[a-z0-9.-]+$/i.test(w)&&(!az[w]||s.id===w&&az[w][1]!==s.t))az[w]=[o.id,s.t]}}
+const calc=`<div id="calc"><h3>Calculadora de chmod</h3><table><thead><tr><th></th><th>Leer</th><th>Escribir</th><th>Ejecutar</th></tr></thead><tbody>${['Dueño','Grupo','Otros'].map((n,i)=>`<tr><th scope="row">${n}</th>${[4,2,1].map((v,j)=>`<td><input type="checkbox" id="p${i}${v}" aria-label="${n}: ${['leer','escribir','ejecutar'][j]}"></td>`).join('')}</tr>`).join('')}</tbody></table><div class="out"><input id="oct" class="mono" value="750" maxlength="4" inputmode="numeric" aria-label="Valor octal"><code id="sym"></code><button id="ccopy">Copiar chmod</button></div><p id="cmsg"></p></div>`;
+$('out').innerHTML=S.map(s=>`<section id="${s.id}"><h2>${esc(s.t)}</h2><p>${esc(s.d)}</p>${s.calc?calc:''}${s.g.map(g=>`<div class="g">${g.t?`<h3 id="${slug(g.t)}">${esc(g.t)}</h3>`:''}${g.i.map(o=>o.n?`<p class="n">${esc(o.n)}</p>`:`<div class="r" id="${o.id}" data-l="${o.l}"><pre>${esc(o.c)}</pre><p><span class="lv l${o.l}">${ln[o.l]}</span>${esc(o.d)}</p><button aria-label="Copiar comando">Copiar</button></div>`).join('')}</div>`).join('')}</section>`).join('');
+$('temas').innerHTML=S.map(s=>`<a href="#${s.id}">${esc(s.t)}</a>`).join('');
+$('az').innerHTML=Object.keys(az).sort((a,b)=>a.localeCompare(b)).map(w=>`<a href="#${az[w][0]}"><span class="mono">${esc(w)}</span><small>${esc(az[w][1])}</small></a>`).join('');
+$('bars').innerHTML=[['/var/log',18,'sospechoso-logs-y-journal'],['/var/lib/docker',14,'sospechoso-docker'],['/var/lib/mysql',7,'sospechoso-bases-de-datos'],['Borrados aún abiertos',4,'paso-4-df-y-du-no-coinciden'],['/var/cache/apt',3,'sospechoso-cache-de-apt'],['/var/tmp y otros',2,'sospechoso-temporales-volcados-y-colas']].map(([n,v,h])=>`<a href="#${h}"><span class="mono">${n}</span><span><i style="width:${v/18*100}%"></i></span><b>${v} GB</b></a>`).join('');
+
+const rows=[...document.querySelectorAll('.r')];
+rows.forEach(r=>r.x=norm(r.textContent+' '+r.closest('section').querySelector('h2').textContent+' '+(r.closest('.g').querySelector('h3')?.textContent||'')));
+const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+const mark=q=>{if(!window.Highlight||!CSS.highlights)return;CSS.highlights.delete('hit');if(!q.length)return;const h=new Highlight();
+ rows.forEach(r=>{if(r.hidden)return;for(const n of [r.children[0].firstChild,r.children[1].lastChild]){const s=norm(n.data);if(s.length!==n.length)continue;
+  for(const w of q)for(let i=s.indexOf(w);i>=0;i=s.indexOf(w,i+w.length)){const g=new Range();g.setStart(n,i);g.setEnd(n,i+w.length);h.add(g)}}});CSS.highlights.set('hit',h)};
+const filter=()=>{const q=norm($('q').value).split(/\s+/).filter(Boolean),on=q.length>0;let n=0;
+ rows.forEach(r=>{const v=q.every(w=>r.x.includes(w));r.hidden=!v;n+=v});
+ document.querySelectorAll('.n').forEach(e=>e.hidden=on);
+ document.querySelectorAll('.g').forEach(e=>e.hidden=!e.querySelector('.r:not([hidden])'));
+ document.querySelectorAll('section').forEach(e=>{e.hidden=!e.querySelector('.r:not([hidden])');const a=document.querySelector('#temas a[href="#'+e.id+'"]');if(a)a.hidden=e.hidden});
+ $('map').hidden=$('calc').hidden=on;$('clr').hidden=!on;$('none').hidden=n>0;$('cnt').textContent=n+(on?' de '+rows.length:'')+' comandos';
+ if(!n){const w=q.join(' '),b=Object.keys(az).map(c=>[dist(w,c),c]).sort((a,b)=>a[0]-b[0])[0];$('none').textContent='No hay comandos que coincidan con la búsqueda. ';
+  if(b[0]<=2&&w.length>3){const u=document.createElement('button');u.textContent='¿Quisiste decir '+b[1]+'?';u.onclick=()=>{$('q').value=b[1];filter();$('q').focus()};$('none').append(u)}}
+ mark(q)};
+const top0=()=>{const y=document.querySelector('header').offsetHeight;if(scrollY>y)scrollTo(0,y)};
+$('q').addEventListener('input',()=>{filter();top0()});
+const clear=()=>{$('q').value='';filter()};
+$('clr').onclick=()=>{clear();$('q').focus()};
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}else if(e.key==='Escape'&&document.activeElement===$('q'))clear()});
+
+const copy=async(t,b,el)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch{const s=getSelection();s.selectAllChildren(el);b.textContent='Ctrl+C'}setTimeout(()=>b.textContent=o,1500)};
+$('out').addEventListener('click',e=>{const b=e.target.closest('.r button');if(b&&b.textContent==='Copiar'){const p=b.parentNode.querySelector('pre');copy(p.textContent,b,p)}});
+
+const pv=[4,2,1],show=o=>{const d=o.padStart(4,'0'),sp=+d[0];let m='';
+ for(let i=0;i<3;i++){const n=+d[i+1],b=sp&pv[i];pv.forEach(v=>$('p'+i+v).checked=!!(n&v));m+=(n&4?'r':'-')+(n&2?'w':'-')+(b?(n&1?(i<2?'s':'t'):(i<2?'S':'T')):(n&1?'x':'-'))}
+ $('sym').textContent=m;$('ccopy').disabled=false;$('cmsg').textContent=+d[3]&2?'Atención: cualquier cuenta local podría escribir.':(sp?'Incluye bits especiales: 4 setuid, 2 setgid, 1 sticky.':'Para setuid, setgid o sticky, anteponé 4, 2 o 1: por ejemplo 2770.')};
+const oct=()=>{const v=$('oct').value;if(/^[0-7]{3,4}$/.test(v))show(v);else{$('sym').textContent='—';$('ccopy').disabled=true;$('cmsg').textContent='Ingresá 3 o 4 dígitos del 0 al 7.'}};
+$('oct').addEventListener('input',oct);
+$('calc').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;const o=$('oct').value,sp=/^[1-7][0-7]{3}$/.test(o)?o[0]:'';$('oct').value=sp+[0,1,2].map(i=>pv.reduce((a,v)=>a+($('p'+i+v).checked?v:0),0)).join('');oct()});
+$('ccopy').onclick=()=>copy('chmod '+$('oct').value+' ',$('ccopy'),$('sym'));
+
+const tab=z=>{$('temas').hidden=z;$('az').hidden=!z;$('t1').setAttribute('aria-pressed',!z);$('t2').setAttribute('aria-pressed',z)};
+$('t1').onclick=()=>tab(false);$('t2').onclick=()=>tab(true);
+const menu=v=>{$('nav').classList.toggle('open',v);$('menu').setAttribute('aria-expanded',v);$('menu').textContent=v?'Cerrar':'Ver temas'};
+$('menu').onclick=()=>menu(!$('nav').classList.contains('open'));
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;menu(false);const t=$(a.hash.slice(1));if(t&&!t.offsetParent)clear()});
+const links=[...$('temas').children];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>{const on=a.hash==='#'+e.target.id;a.classList.toggle('on',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')})}),{rootMargin:'-90px 0px -75% 0px'});
+document.querySelectorAll('section').forEach(e=>io.observe(e));
+
+const hot=window.claude?.hot,start=d=>{if(d?.q)$('q').value=d.q;if(d?.o)$('oct').value=d.o;oct();filter();if(location.hash)$(location.hash.slice(1))?.scrollIntoView()};
+hot?.snapshot?.(()=>({q:$('q').value,o:$('oct').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
