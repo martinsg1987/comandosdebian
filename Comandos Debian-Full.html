@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Comandos Debian</title>
-<meta name="claude:search" content="Guía de referencia de comandos de Linux para administrar servidores Debian. Glosario a la izquierda por temas o de la A a la Z, buscador y botón para copiar cada comando. Incluye calculadora de permisos chmod y un procedimiento para detectar qué llena /var. Panel azul marino sobre fondo blanco. Suma copias con cp, scp y rsync, comparación con diff, hora, zona horaria y NTP con chrony, MariaDB, PostgreSQL, RAID con mdadm, saturación de recursos, Docker, redes, ufw y fail2ban. También: cheat sheet de Linux, chuleta de sysadmin.">
+<meta name="claude:search" content="Guía de referencia de comandos de Linux para administrar servidores Debian. Glosario a la izquierda por temas o de la A a la Z, buscador y botón para copiar cada comando. Incluye calculadora de permisos chmod y un procedimiento para detectar qué llena /var. Panel azul marino sobre fondo blanco. Suma copias con cp, scp y rsync, comparación con diff, hora, zona horaria y NTP con chrony, MariaDB, PostgreSQL, RAID con mdadm, saturación de recursos, Docker, redes, ufw, fail2ban, Kubernetes, auditd y USBGuard. También: cheat sheet de Linux, chuleta de sysadmin.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -504,6 +504,100 @@ section{padding-top:46px}section>p{color:var(--mut);max-width:70ch;margin-top:6p
 ? docker events --since 1h --until 0s :: Arranques, caídas y muertes por memoria de la última hora.
 ? sudo dockerd --validate --config-file=/etc/docker/daemon.json :: Valida daemon.json antes de reiniciar.
 ! sudo systemctl restart docker :: Reinicia el daemon y, salvo con live-restore, todos los contenedores.
+# kubernetes | Kubernetes: uso diario | Ejecutar en: cualquier equipo con kubectl y acceso al clúster. Los ejemplos usan el namespace tienda y el deployment web.
+~ Conexión y contexto
+? kubectl config get-contexts :: Clústeres configurados. El asterisco marca el actual.
++ kubectl config use-context produccion :: Cambia de clúster. Verificalo siempre antes de modificar algo.
++ kubectl config set-context --current --namespace=tienda :: Fija el namespace por defecto, para no repetir -n.
+? kubectl cluster-info :: Dirección de la API.
+? kubectl version :: Versión del cliente y del servidor. No deberían diferir en más de una versión menor.
+? kubectl auth can-i delete pods -n tienda :: Si tu usuario puede hacer algo. Con --list, todo lo que puede.
+~ Ver el estado
+? kubectl get nodes -o wide :: Nodos, versión, IP y sistema. Todos deben estar Ready.
+? kubectl get pods -A -o wide :: Todos los pods, con su nodo.
+? kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded :: Pods con problemas de arranque. No incluye los que se reinician en bucle: para esos, el comando siguiente.
+? kubectl get pods -A --sort-by='.status.containerStatuses[0].restartCount' | tail -15 :: Los que más se reiniciaron.
+? kubectl get deploy,sts,ds,svc,ingress,pvc -n tienda :: Lo principal de un namespace.
+? kubectl get events -n tienda --sort-by=.lastTimestamp | tail -30 :: Eventos recientes. Suelen explicar por qué algo no arranca.
+? kubectl top nodes && kubectl top pods -A --sort-by=memory | head -20 :: Consumo real. Requiere metrics-server.
+~ Un pod no arranca
+? kubectl describe pod web-abc123 -n tienda :: Lo primero: mirá State, Last State y los eventos del final.
+? kubectl logs web-abc123 -n tienda --previous :: Log del contenedor anterior, el que falló. Clave en CrashLoopBackOff.
+? kubectl logs -f deploy/web -n tienda --tail=100 :: Log en vivo de un pod del deployment.
+? kubectl logs -l app=web -n tienda --all-containers --since=1h --prefix :: Logs de todos los pods con esa etiqueta.
+? kubectl get endpointslices -n tienda -l kubernetes.io/service-name=web :: Si está vacío, el Service no encuentra pods listos: revisá su selector y las sondas.
+? kubectl get pvc -n tienda && kubectl get pv :: Volúmenes. En Pending, falta un StorageClass o espacio.
+> Pending: faltan recursos, volumen o un nodo compatible. ImagePullBackOff: nombre de imagen, credenciales o red. CrashLoopBackOff: la aplicación falla, mirá logs --previous. OOMKilled: superó su límite de memoria.
+~ Entrar y probar
++ kubectl exec -it deploy/web -n tienda -- sh :: Shell dentro de un contenedor.
++ kubectl debug -it web-abc123 -n tienda --image=busybox:stable --target=web :: Agrega un contenedor temporal de diagnóstico, cuando la imagen no trae shell.
++ kubectl run prueba --rm -it --restart=Never --image=busybox:stable -n tienda -- nslookup web :: Prueba el DNS interno desde un pod descartable.
++ kubectl port-forward svc/web 8080:80 -n tienda :: Abre el servicio en tu localhost:8080, sin publicarlo.
++ kubectl cp tienda/web-abc123:/var/log/app.log ./app.log :: Copia un archivo desde el pod. Requiere tar en la imagen.
+~ Crear y modificar
++ kubectl create namespace tienda :: Crea un namespace.
++ kubectl create deployment web --image=nginx:stable --replicas=2 -n tienda --dry-run=client -o yaml > web.yaml :: Genera el archivo sin crear nada. Buen punto de partida.
+? kubectl diff -f web.yaml -n tienda :: Qué cambiaría antes de aplicar.
++ kubectl apply -f web.yaml -n tienda :: Crea o actualiza según el archivo. Guardá esos archivos en Git.
++ kubectl expose deployment web --port=80 --target-port=80 -n tienda :: Crea un Service interno.
++ kubectl scale deployment web --replicas=3 -n tienda :: Cambia la cantidad de réplicas.
++ kubectl set resources deployment web --requests=cpu=100m,memory=128Mi --limits=memory=256Mi -n tienda :: Define recursos. Reinicia los pods de a uno.
++ kubectl autoscale deployment web --min=2 --max=6 --cpu=70% -n tienda :: Escala según el uso de CPU. Requiere metrics-server y requests definidos.
+? kubectl explain deployment.spec.strategy :: Documentación de un campo, sin salir de la terminal.
+~ Actualizar y volver atrás
++ kubectl set image deployment/web nginx=nginx:1.28 -n tienda :: Cambia la imagen. nginx, antes del igual, es el nombre del contenedor.
+? kubectl rollout status deployment/web -n tienda :: Espera y confirma que terminó.
+? kubectl rollout history deployment/web -n tienda :: Versiones anteriores.
++ kubectl rollout undo deployment/web -n tienda :: Vuelve a la anterior. Con --to-revision=2, a una puntual.
++ kubectl rollout restart deployment/web -n tienda :: Reinicia los pods de a uno, por ejemplo tras cambiar un ConfigMap.
+~ Configuración y secretos
++ kubectl create configmap web-conf --from-file=app.conf -n tienda :: Guarda un archivo de configuración.
++ kubectl create secret generic web-db --from-file=password=./clave.txt -n tienda :: Crea un secreto desde un archivo, sin dejarlo en el historial. Borrá el archivo después.
+? kubectl get secret web-db -n tienda -o jsonpath='{.data.password}' | base64 -d :: Muestra el valor. Un Secret está codificado, no cifrado: limitá quién puede leerlo.
+~ Eliminar
++ kubectl delete pod web-abc123 -n tienda :: Borra un pod; el deployment crea otro.
+! kubectl delete -f web.yaml -n tienda :: Borra todo lo definido en el archivo.
+! kubectl delete pvc datos-web -n tienda :: Borra el volumen. Con la política Delete, habitual, se pierden los datos.
+! kubectl delete namespace tienda :: Borra el namespace con todo adentro, volúmenes incluidos. No hay confirmación.
+# k8sadmin | Kubernetes: instalar y mantener | Ejecutar en: los nodos, con sudo. Los ejemplos usan la versión 1.37; la más nueva es la 1.38. Reemplazá v1.37 por la que elijas.
+~ Preparar cada nodo
+! sudo swapoff -a && sudo sed -i.bak -E '/\sswap\s/s/^[^#]/#&/' /etc/fstab :: 1. Desactiva la memoria swap, ahora y al reiniciar. Asegurate antes de tener RAM libre. Si usás zram, desactivalo aparte.
++ printf 'overlay\nbr_netfilter\n' | sudo tee /etc/modules-load.d/k8s.conf && sudo modprobe -a overlay br_netfilter :: 2. Módulos de red y almacenamiento.
++ printf 'net.ipv4.ip_forward = 1\nnet.bridge.bridge-nf-call-iptables = 1\nnet.bridge.bridge-nf-call-ip6tables = 1\n' | sudo tee /etc/sysctl.d/k8s.conf && sudo sysctl --system :: 3. Reenvío de paquetes.
++ sudo apt install containerd :: 4. Motor de contenedores.
++ sudo mkdir -p /etc/containerd && containerd config default | sed 's/SystemdCgroup = false/SystemdCgroup = true/' | sudo tee /etc/containerd/config.toml >/dev/null && sudo systemctl enable containerd && sudo systemctl restart containerd :: 5. Lo configura para systemd. Reemplaza el archivo: no lo hagas si ya usás containerd para otra cosa, como Docker.
++ sudo mkdir -p -m 755 /etc/apt/keyrings && curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg :: 6. Clave del repositorio oficial. Requiere curl y gpg.
++ echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list :: 7. Repositorio. Hay uno por versión menor: cambialo al actualizar.
++ sudo apt update && sudo apt install kubelet kubeadm kubectl && sudo apt-mark hold kubelet kubeadm kubectl :: 8. Instala y congela la versión, para que no se actualice sola.
++ sudo ufw allow from 192.168.1.0/24 to any port 6443,10250 proto tcp && sudo ufw allow from 192.168.1.0/24 to any port 8472 proto udp :: 9. Con ufw: API, kubelet y Flannel, solo entre nodos. Con varios nodos de control, sumá 2379:2380/tcp. ufw también bloquea el tráfico reenviado de los pods: hay que permitirlo con ufw route.
+~ Crear el clúster
++ sudo kubeadm init --pod-network-cidr=10.244.0.0/16 --control-plane-endpoint=k8s-api.empresa.local :: En el primer nodo. El endpoint es un nombre DNS: permite sumar más nodos de control después. La red de pods no debe chocar con tu LAN.
++ mkdir -p ~/.kube && sudo cp /etc/kubernetes/admin.conf ~/.kube/config && sudo chown "$(id -u):$(id -g)" ~/.kube/config && chmod 600 ~/.kube/config :: Acceso para tu usuario. Ese archivo da control total del clúster: protegelo.
++ kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml :: Red de pods con Flannel, la opción simple. No aplica NetworkPolicy: para eso usá Calico o Cilium.
+? sudo kubeadm token create --print-join-command :: Muestra el comando para sumar un nodo trabajador. Ejecutalo en ese nodo. El token vence en 24 horas y funciona como una credencial.
+? kubectl get nodes -w :: Espera a que los nodos queden Ready.
+~ Mantenimiento de un nodo
+! kubectl drain nodo2 --ignore-daemonsets --delete-emptydir-data :: 1. Mueve los pods a otros nodos. Se pierden los datos temporales emptyDir.
++ kubectl uncordon nodo2 :: 2. Al terminar, vuelve a aceptar pods.
++ kubectl cordon nodo2 :: Solo impide que reciba pods nuevos.
+? sudo systemctl status kubelet --no-pager; sudo journalctl -u kubelet -n 100 --no-pager :: Por qué un nodo está NotReady.
+? sudo crictl ps -a :: Contenedores del nodo, aunque la API no responda. Si avisa por el endpoint, sumá --runtime-endpoint unix:///run/containerd/containerd.sock.
+~ Actualizar (una versión menor por vez)
+? sudo kubeadm upgrade plan :: Versiones posibles y qué cambiaría. Antes instalá la nueva versión de kubeadm.
+! sudo kubeadm upgrade apply v1.37.4 :: Actualiza el primer nodo de control. Hacé antes el backup de etcd.
++ sudo kubeadm upgrade node :: En los demás nodos, de a uno. Después actualizá kubelet y kubectl, y reiniciá kubelet.
+~ Backup y certificados
++ kubectl -n kube-system exec etcd-nodo1 -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key snapshot save /var/lib/etcd/backup.db :: Copia de etcd, que contiene todo el estado del clúster. Queda en /var/lib/etcd del nodo: llevala a otro equipo. Incluye los secretos y no los datos de los volúmenes.
++ sudo tar -czpf k8s-pki-$(date +%F).tar.gz /etc/kubernetes/pki :: Certificados y claves del clúster. Guardalo cifrado.
+? sudo kubeadm certs check-expiration :: Vencimiento de certificados. Duran un año y se renuevan al actualizar.
++ sudo kubeadm certs renew all :: Los renueva. Después hay que reiniciar los componentes de control y volver a copiar admin.conf.
+~ Quitar
+! kubectl delete node nodo2 :: Saca el nodo del clúster. Hacé drain antes.
+! sudo kubeadm reset :: Borra Kubernetes de ese nodo. En el único nodo de control, destruye el clúster. No limpia reglas de red ni ~/.kube.
+~ Alternativa liviana: K3s
+> K3s es un Kubernetes completo en un solo binario, ideal para laboratorio o sedes chicas. Se instala con el script oficial de get.k3s.io: descargalo y leelo antes de ejecutarlo.
+? sudo k3s kubectl get nodes :: kubectl viene incluido. El archivo de acceso está en /etc/rancher/k3s/k3s.yaml.
+? sudo systemctl status k3s --no-pager :: Estado del servicio.
 # mariadb | MariaDB | En Debian, root entra sin contraseña con sudo mariadb (autenticación por socket). Los ejemplos usan la base tienda y el usuario app.
 ~ Estado y conexión
 ? systemctl status mariadb :: Estado del servicio. Si no arranca: sudo journalctl -xeu mariadb.
@@ -910,11 +1004,7 @@ section{padding-top:46px}section>p{color:var(--mut);max-width:70ch;margin-top:6p
 ? sudo sh -c 'grep -H "rm -r" /root/.bash_history /home/*/.bash_history' :: Busca un comando en el historial de todos los usuarios y de root.
 ? sudo ls -la /home/juan/.bash_history /home/juan/.zsh_history :: Fecha, tamaño y dueño. Vacío o enlazado a /dev/null puede indicar que lo borraron. zsh usa su propio archivo.
 ? sudo journalctl _COMM=sudo --since today | grep 'juan : ' :: Lo que juan ejecutó con sudo hoy. Queda en el journal aunque borre su historial.
-> El historial no es evidencia confiable: el usuario puede editarlo o borrarlo, y los comandos de una sesión abierta todavía no están en el archivo. Para auditoría formal (ISO 27001) usá auditd y enviá los logs a un SIEM como Wazuh. Avisá a los usuarios que hay monitoreo y limitá quién accede: puede contener contraseñas.
-~ Registro confiable con auditd
-+ sudo apt install auditd :: Instala el registro de auditoría del kernel.
-+ echo '-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=unset -k comandos' | sudo tee /etc/audit/rules.d/comandos.rules && sudo augenrules --load :: Registra cada programa ejecutado por usuarios reales, incluso tras usar sudo o su. Genera volumen: vigilá /var/log/audit.
-? sudo ausearch -k comandos -ul "$(id -u juan)" -ts today -i :: Qué ejecutó juan hoy, según el usuario con el que inició sesión.
+> El historial no es evidencia confiable: el usuario puede editarlo o borrarlo, y los comandos de una sesión abierta todavía no están en el archivo. Para auditoría formal (ISO 27001) usá auditd, que tiene su propia sección, y enviá los logs a un SIEM como Wazuh. Avisá a los usuarios que hay monitoreo y limitá quién accede: puede contener contraseñas.
 ~ Cuentas, archivos y endurecimiento
 ? awk -F: '$3==0' /etc/passwd :: Cuentas con UID 0. Solo debería aparecer root.
 ? sudo awk -F: '$2==""' /etc/shadow :: Cuentas sin contraseña. Lo esperado es una salida vacía.
@@ -925,6 +1015,76 @@ section{padding-top:46px}section>p{color:var(--mut);max-width:70ch;margin-top:6p
 ? sudo debsums -s :: Archivos de paquetes alterados. Requiere debsums.
 ? sudo lynis audit system :: Auditoría de hardening con puntaje. Requiere lynis.
 + sudo apt install unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades :: Activa parches de seguridad automáticos.
+# auditd | Auditoría con auditd | Registro del kernel: quién hizo qué, con el usuario original aunque use sudo o su. Los eventos quedan en /var/log/audit/audit.log.
+~ Instalar y ver el estado
++ sudo apt install auditd :: Instala e inicia el servicio.
+? systemctl status auditd --no-pager :: Estado del servicio.
+? sudo auditctl -s :: Estado. enabled 1 es activo y 2, bloqueado. lost mayor que 0 indica eventos perdidos: subí el buffer con -b.
+? sudo auditctl -l :: Reglas cargadas. "No rules" significa que solo se registran accesos y cuentas.
+~ Agregar reglas
++ echo '-a always,exit -F arch=b64 -S execve -F auid>=1000 -F auid!=unset -k comandos' | sudo tee /etc/audit/rules.d/comandos.rules :: Cada programa ejecutado por usuarios reales. Genera volumen: vigilá /var/log/audit.
++ printf '%s\n' '-a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k cuentas' '-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k cuentas' '-a always,exit -F arch=b64 -F path=/etc/group -F perm=wa -k cuentas' | sudo tee /etc/audit/rules.d/cuentas.rules :: Cambios en usuarios y grupos.
++ printf '%s\n' '-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k sudoers' '-a always,exit -F arch=b64 -F dir=/etc/sudoers.d -F perm=wa -k sudoers' | sudo tee /etc/audit/rules.d/sudoers.rules :: Cambios en privilegios.
++ echo '-a always,exit -F arch=b64 -F dir=/etc/ssh -F perm=wa -k ssh' | sudo tee /etc/audit/rules.d/ssh.rules :: Cambios en la configuración de SSH.
++ echo '-a always,exit -F arch=b64 -F dir=/srv/datos -F perm=wa -F auid>=1000 -F auid!=unset -k datos' | sudo tee /etc/audit/rules.d/datos.rules :: Quién modifica archivos de una carpeta sensible.
++ echo '-a always,exit -F arch=b64 -S unlink,unlinkat,rename,renameat,renameat2 -F dir=/srv/datos -F auid>=1000 -F auid!=unset -k borrados' | sudo tee /etc/audit/rules.d/borrados.rules :: Quién borró o renombró un archivo.
++ echo '-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k hora' | sudo tee /etc/audit/rules.d/hora.rules :: Cambios de hora del sistema.
++ echo '-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modulos' | sudo tee /etc/audit/rules.d/modulos.rules :: Carga y descarga de módulos del kernel.
++ sudo augenrules --load && sudo auditctl -l :: Aplica todos los archivos de rules.d y muestra el resultado. Cada regla tiene un costo: empezá por pocas.
+> Las reglas b64 no ven programas de 32 bits. En sistemas que los permiten, duplicá cada una con arch=b32.
+~ Buscar
+? sudo ausearch -k cuentas -ts today -i :: Eventos de una regla, hoy. -i traduce números a nombres. También -ts recent o this-week.
+? sudo ausearch -k comandos -ul "$(id -u juan)" -ts today -i :: Qué ejecutó juan, según el usuario con el que inició sesión.
+? sudo ausearch -f /srv/datos/informe.txt -i :: Todo lo registrado sobre un archivo. Solo si una regla lo cubría.
+? sudo ausearch -m USER_LOGIN -sv no -ts today -i :: Inicios de sesión fallidos.
+? sudo ausearch -m ADD_USER,DEL_USER,ADD_GROUP,DEL_GROUP,USER_CHAUTHTOK -ts this-month -i :: Altas, bajas y cambios de contraseña.
+? sudo ausearch -a 1234 -i :: Un evento completo, por su número.
+~ Informes
+? sudo aureport --summary -ts today :: Resumen general.
+? sudo aureport --auth --failed --summary -i -ts today :: Autenticaciones fallidas por usuario.
+? sudo aureport --login --failed -ts today :: Accesos fallidos, con origen.
+? sudo aureport -x --summary -ts today | head -20 :: Programas más ejecutados.
+? sudo aureport --mods -i -ts this-month :: Modificaciones de cuentas.
+? sudo aureport --key --summary :: Cuántos eventos generó cada regla. Sirve para detectar la que hace ruido.
+? sudo aureport -t :: Desde y hasta cuándo hay registros disponibles.
+~ Espacio y retención
+? sudo du -sh /var/log/audit && sudo grep -E '^(max_log_file|num_logs|space_left|admin_space|disk_full)' /etc/audit/auditd.conf :: Uso actual y límites. Por defecto suele guardar poco: 5 archivos de 8 MB.
++ sudo sed -i.bak -E 's/^max_log_file = .*/max_log_file = 50/; s/^num_logs = .*/num_logs = 20/' /etc/audit/auditd.conf && sudo auditctl --signal reload :: Guarda hasta 1 GB. Calculá según tu política de retención.
+> Cuidado con admin_space_left_action y disk_full_action: en SUSPEND deja de registrar y en HALT apaga el servidor cuando falta espacio.
+~ Protección
+! echo '-e 2' | sudo tee /etc/audit/rules.d/99-final.rules && sudo augenrules --load :: Bloquea las reglas: nadie puede cambiarlas hasta reiniciar, ni siquiera root. Hacelo cuando ya estén probadas. Para volver atrás, borrá ese archivo y reiniciá.
+> Quien tenga root puede borrar los registros locales. Para que sirvan como evidencia, envialos en tiempo real a otro equipo, por ejemplo con Wazuh. Avisá a los usuarios que hay monitoreo.
+# usbguard | Control de USB con USBGuard | Bloquea dispositivos USB no autorizados. Un error te deja sin teclado: tené otro acceso, como SSH, consola o IPMI, antes de activarlo.
+~ Instalar sin quedarte afuera
++ sudo systemctl mask usbguard && sudo apt install usbguard :: 1. Instala sin iniciarlo: en Debian, por defecto, se activa solo.
++ sudo systemctl stop usbguard :: 2. Por si ya estaba en ejecución.
++ sudo sh -c 'usbguard generate-policy > /etc/usbguard/rules.conf' && sudo chmod 600 /etc/usbguard/rules.conf :: 3. Autoriza lo que está conectado ahora. Conectá antes el teclado, el mouse y lo que uses, y desconectá lo que no quieras permitir.
+? sudo cat /etc/usbguard/rules.conf :: 4. Revisá que figuren el teclado y los controladores internos. Si está vacío, no sigas: se bloquearía todo.
+? sudo grep -E '^(ImplicitPolicyTarget|PresentDevicePolicy|InsertedDevicePolicy|IPCAllowed)' /etc/usbguard/usbguard-daemon.conf :: 5. Comportamiento. ImplicitPolicyTarget=block bloquea lo que no tenga regla.
++ sudo systemctl unmask usbguard && sudo systemctl enable --now usbguard :: 6. Activa la protección.
+? sudo usbguard list-devices :: 7. Comprobá que tus dispositivos digan allow.
+~ Uso diario
+? sudo usbguard list-devices --blocked :: Lo bloqueado, con su número.
++ sudo usbguard allow-device 12 :: Permite un dispositivo hasta que se desconecte. El número sale de list-devices.
++ sudo usbguard allow-device 12 --permanent :: Lo permite siempre: guarda la regla.
++ sudo usbguard block-device 12 :: Lo bloquea. Con reject-device, además lo quita del sistema.
+? sudo usbguard watch :: Muestra en vivo lo que se conecta. Útil para identificar un dispositivo.
+~ Reglas
+? sudo usbguard list-rules :: Reglas con su número.
++ sudo usbguard append-rule 'allow id 0951:1666 serial "ABC123456" name "Kingston"' :: Permite solo ese pendrive, por número de serie. El ID sale de lsusb.
++ sudo usbguard append-rule 'allow with-interface equals { 03:01:01 }' :: Permite cualquier teclado. Cómodo, pero un dispositivo malicioso puede hacerse pasar por uno.
++ sudo usbguard append-rule 'reject with-interface all-of { 08:*:* 03:00:* }' :: Rechaza lo que se presenta a la vez como almacenamiento y teclado, típico de un ataque. Tiene que quedar antes que otra regla que lo permita.
++ sudo usbguard remove-rule 7 :: Quita una regla.
+? usbguard-rule-parser 'allow with-interface equals { 08:06:50 }' :: Valida la sintaxis sin aplicar.
++ sudo cp -p /etc/usbguard/rules.conf /root/rules.conf.bak :: Copia de las reglas antes de editarlas a mano.
+~ Permisos y registro
++ sudo usbguard add-user juan --devices=modify,list,listen --policy=list --exceptions=listen :: Permite que juan autorice dispositivos sin sudo. No puede cambiar las reglas permanentes. Requiere reiniciar el servicio.
+? sudo journalctl -u usbguard --since today :: Actividad y errores del servicio.
+? sudo tail -f /var/log/usbguard/usbguard-audit.log :: Qué se conectó, cuándo y qué se decidió, si AuditBackend es FileAudit.
+~ Emergencia
+! sudo systemctl disable --now usbguard :: Lo desactiva. Lo ya bloqueado sigue así hasta reconectarlo.
+! for d in /sys/bus/usb/devices/*/authorized; do echo 1 | sudo tee "$d" >/dev/null; done :: Autoriza todo lo conectado, por SSH o consola, si te quedaste sin teclado.
+> En máquinas virtuales tiene poco sentido: el control se hace en el hipervisor. Sirve en equipos físicos, notebooks y servidores accesibles.
 </script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
